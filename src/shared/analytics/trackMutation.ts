@@ -41,5 +41,10 @@ export const getErrorClass = (error: unknown): string => {
  * name `success` or `error:<class>`. Variables and responses are never read.
  */
 export const trackMutation = (document: unknown, error: unknown) => {
-  trackEvent('Mutation', getOperationName(document), error === null ? 'success' : `error:${getErrorClass(error)}`);
+  // Analytics must never change the outcome of a mutation, so nothing here may throw.
+  try {
+    trackEvent('Mutation', getOperationName(document), error === null ? 'success' : `error:${getErrorClass(error)}`);
+  } catch {
+    // Ignored.
+  }
 };

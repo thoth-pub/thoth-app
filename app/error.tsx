@@ -9,7 +9,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   useEffect(() => {
     console.error(error);
     // Only the error's class name: its message can quote user input.
-    trackEvent('Error', 'route_error', error.name);
+    trackEvent('Error', 'route_error', /^[A-Za-z0-9_]{1,40}$/.test(error.name) ? error.name : 'Error');
   }, [error]);
 
   return (

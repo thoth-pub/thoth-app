@@ -43,11 +43,26 @@ export const matomoConfig = {
 
 export const isMatomoEnabled = () => matomoConfig.url !== '' && matomoConfig.siteId !== '';
 
+let configured = false;
+
 const push = (...command: MatomoCommand) => {
   if (typeof window === 'undefined' || !isMatomoEnabled()) return;
 
   try {
     window._paq = window._paq ?? [];
+
+    // The configuration goes first, once, so it precedes every other command whatever the order the script loads in.
+    // Cookieless: nothing is stored on the device.
+    if (!configured) {
+      configured = true;
+      window._paq.push(
+        ['disableCookies'],
+        ['enableHeartBeatTimer'],
+        ['setTrackerUrl', `//${matomoConfig.url}/matomo.php`],
+        ['setSiteId', matomoConfig.siteId],
+      );
+    }
+
     window._paq.push(command);
   } catch {
     // Analytics never breaks the app.
@@ -103,4 +118,5 @@ export const setPublisher = (publisherName: string | null | undefined) => {
 /** Test hook: forgets the previous URL kept for the referrer. */
 export const resetAnalyticsStateForTests = () => {
   previousUrl = '';
+  configured = false;
 };

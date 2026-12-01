@@ -3,23 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { matomoScript } from './matomoScript';
 
 describe('matomoScript', () => {
-  it('is null without a host or a site id', () => {
-    expect(matomoScript('', '13')).toBeNull();
-    expect(matomoScript('analytics.thoth.pub', '')).toBeNull();
+  it('is null without a host', () => {
+    expect(matomoScript('')).toBeNull();
   });
 
-  it('queues disableCookies first and sends no page view', () => {
-    const script = matomoScript('analytics.thoth.pub', '13') ?? '';
+  it('only loads matomo.js: no configuration, no page view, no link tracking', () => {
+    const script = matomoScript('analytics.thoth.pub') ?? '';
 
-    expect(script.indexOf("['disableCookies']")).toBeGreaterThan(-1);
-    expect(script.indexOf("['disableCookies']")).toBeLessThan(script.indexOf('setTrackerUrl'));
-    expect(script).not.toContain('trackPageView');
     expect(script).toContain('"//analytics.thoth.pub/"');
-    expect(script).toContain('[\'setSiteId\', "13"]');
+    expect(script).toContain("'matomo.js'");
+    expect(script).not.toContain('trackPageView');
+    expect(script).not.toContain('enableLinkTracking');
+    expect(script).not.toContain('setSiteId');
   });
 
   it('cannot be broken out of the script element', () => {
-    const script = matomoScript('a</script><script>alert(1)', '13') ?? '';
+    const script = matomoScript('a</script><script>alert(1)') ?? '';
 
     expect(script).not.toContain('</script>');
   });

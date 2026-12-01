@@ -8,6 +8,13 @@ const load = async (url: string, siteId: string) => {
   return import('./matomo');
 };
 
+const CONFIG = [
+  ['disableCookies'],
+  ['enableHeartBeatTimer'],
+  ['setTrackerUrl', '//analytics.thoth.pub/matomo.php'],
+  ['setSiteId', '13'],
+];
+
 describe('matomo', () => {
   beforeEach(() => {
     window._paq = undefined;
@@ -45,6 +52,7 @@ describe('matomo', () => {
     trackEvent('Import', 'x', undefined, 2);
 
     expect(window._paq).toEqual([
+      ...CONFIG,
       ['trackEvent', 'Auth', 'sign_out'],
       ['trackEvent', 'Import', 'start', 'csv', 5],
       ['trackEvent', 'Import', 'x', '', 2],
@@ -57,7 +65,7 @@ describe('matomo', () => {
     trackPageView('/works/3f2504e0-4f89-41d3-9a0c-0305e82c3301?x=1', 'Thoth');
     trackPageView('/dashboard', 'Thoth');
 
-    const commands = window._paq ?? [];
+    const commands = (window._paq ?? []).slice(CONFIG.length);
 
     expect(commands[0]).toEqual(['setCustomUrl', `${window.location.origin}/works/:id`]);
     expect(commands.filter((c) => c[0] === 'trackPageView')).toHaveLength(2);
@@ -74,6 +82,7 @@ describe('matomo', () => {
     resetUserId();
 
     expect(window._paq).toEqual([
+      ...CONFIG,
       ['setUserId', 'user-1'],
       ['setCustomDimension', PUBLISHER_DIMENSION_ID, 'Open Book Publishers'],
       ['deleteCustomDimension', PUBLISHER_DIMENSION_ID],

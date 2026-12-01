@@ -48,3 +48,13 @@ describe('trackMutation', () => {
     expect(getErrorClass(new TypeError('fetch failed'))).toBe('network');
   });
 });
+
+describe('trackMutation safety', () => {
+  it('never throws, even when the tracker does', () => {
+    trackEvent.mockImplementationOnce(() => {
+      throw new Error('tracker down');
+    });
+
+    expect(() => trackMutation(document('CreateWork'), null)).not.toThrow();
+  });
+});
