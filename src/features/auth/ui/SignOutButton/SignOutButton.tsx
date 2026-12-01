@@ -4,6 +4,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import { useQueryClient } from '@tanstack/react-query';
 
 import usePublisherStateMachine from '@/src/entities/publisher/store/hooks/usePublisherStateMachine';
+import { trackEvent } from '@/src/shared/analytics';
 import { IconButton } from '@/src/shared/ui';
 
 const SignOutButton = () => {
@@ -11,6 +12,7 @@ const SignOutButton = () => {
   const client = useQueryClient();
 
   const handleSubmit = () => {
+    trackEvent('Auth', 'sign_out');
     resetLinkedPublishers();
     client.clear();
   };

@@ -102,6 +102,8 @@ vi.mock('@/src/shared/providers', () => ({
 }));
 vi.mock('@/src/shared/providers/QueryProvider', () => ({ QueryProvider: passThrough }));
 vi.mock('@/app/store', () => ({ default: passThrough }));
+// The Matomo tracker (thoth-app#336) reads the user and publisher stores, which this test does not provide.
+vi.mock('@/app/MatomoTracker', () => ({ default: () => null }));
 
 // `proxy.ts` and the auth options are imported for real; only what they would
 // reach outside the process is replaced.

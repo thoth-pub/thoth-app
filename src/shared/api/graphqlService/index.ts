@@ -1,6 +1,7 @@
 import { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import request, { ClientError, RequestDocument, Variables } from 'graphql-request';
 
+import { trackMutation } from '../../analytics/trackMutation';
 import { getAuthorizationHeaders } from '../utils';
 
 // Opaque, server-returned GraphQL error extensions. This transport layer never
@@ -73,13 +74,18 @@ export class GraphqlService {
     const headers = getAuthorizationHeaders(this.token);
 
     try {
-      return await request<TResult>(
+      const result = await request<TResult>(
         process.env.NEXT_PUBLIC_THOTH_API_URL ?? '',
         mutation as RequestDocument,
         variables as Variables,
         headers,
       );
+
+      trackMutation(mutation, null);
+
+      return result;
     } catch (error) {
+      trackMutation(mutation, error);
       this.handleError(error);
     }
   }

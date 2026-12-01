@@ -134,7 +134,19 @@ ZITADEL_CLIENT_ID=                  # OIDC client ID
 ZITADEL_CLIENT_SECRET=              # OIDC client secret
 ZITADEL_CALLBACK_URL=               # OAuth callback URL
 ZITADEL_POST_LOGOUT_URL=            # Post-logout redirect URL
+NEXT_PUBLIC_MATOMO_URL=             # Matomo host with no scheme (optional)
+NEXT_PUBLIC_MATOMO_SITE_ID=         # Matomo site ID (optional; empty = no tracker)
 ```
+
+## Usage Analytics (Matomo)
+
+Usage is tracked with a self-hosted Matomo, only when `NEXT_PUBLIC_MATOMO_URL` and `NEXT_PUBLIC_MATOMO_SITE_ID` are both set. Both are build-time variables, and the host is also added to the Content-Security-Policy in `next.config.ts`.
+
+- **Cookieless.** The tracker runs with `disableCookies`; nothing is stored on the device.
+- **Identity.** `MatomoTracker` (`app/MatomoTracker.tsx`) sends the Thoth user id from `me` as the Matomo user ID, and the active publisher's name as the visit-scope custom dimension 1 ("Publisher").
+- **Page views** are sent on the first render and on every route change, with record ids replaced by `:id` and no query string.
+- **Events** go through `trackEvent` (`src/shared/analytics`), a no-op on the server and when Matomo is off. Every GraphQL mutation is reported from `GraphqlService.mutation` as `Mutation / <OperationName> / success | error:<class>`. Other events: `Auth` (sign_in, sign_out, session_expired), `Import` (start, succeeded, failed, rejected), `Export` (download), `Search` and `Filter` (list searches and filters), `Error` (route_error, not_found).
+- **Never sent:** search text, record titles or names, emails, error messages, variables or responses.
 
 ---
 

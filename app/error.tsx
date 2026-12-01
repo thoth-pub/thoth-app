@@ -2,11 +2,14 @@
 
 import { useEffect } from 'react';
 
+import { trackEvent } from '@/src/shared/analytics';
 import { Button, Typography } from '@/src/shared/ui';
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
+    // Only the error's class name: its message can quote user input.
+    trackEvent('Error', 'route_error', error.name);
   }, [error]);
 
   return (
