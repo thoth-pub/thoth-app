@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Direction, WorkField } from '@/gql/graphql';
 
+import { trackEvent } from '../analytics';
+import { normalizePath } from '../analytics/normalizePath';
 import { appConfig } from '../config';
 import useDebouncedValue from './useDebouncedValue';
 
@@ -30,6 +32,19 @@ const useEntityList = (props: UseEntityListProps) => {
   const [searchValue, setSearchValue] = useState(initialSearchValue);
 
   const debouncedValue = useDebouncedValue(searchValue, appConfig.fieldsDebounceDelay);
+
+  // A search is counted, never its text: the event only says which list was searched.
+  const lastTrackedSearch = useRef(initialSearchValue);
+
+  useEffect(() => {
+    if (debouncedValue === lastTrackedSearch.current) return;
+
+    lastTrackedSearch.current = debouncedValue;
+
+    if (debouncedValue !== '') {
+      trackEvent('Search', 'list_search', normalizePath(window.location.pathname));
+    }
+  }, [debouncedValue]);
 
   const offset = (activePage - 1) * limit;
 

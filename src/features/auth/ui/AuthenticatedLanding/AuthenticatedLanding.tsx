@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { useUser } from '@/src/entities/user';
 import usePublisherOperatingContext from '@/src/features/publisher/ui/PublisherOperatingContext/usePublisherOperatingContext';
+import { trackEvent } from '@/src/shared/analytics';
 import { ROUTES } from '@/src/shared/constants';
 import useTypedTranslation from '@/src/shared/hooks/useTypedTranslation';
 import { NAMESPACES } from '@/src/shared/i18n/model/i18n.types';
@@ -51,6 +52,7 @@ const AuthenticatedLanding = () => {
     if (error || !isAuthoritative) return;
 
     hasResolvedLanding.current = true;
+    trackEvent('Auth', 'sign_in', user.isSuperuser ? 'superuser' : 'publisher');
 
     void (async () => {
       // Every new authenticated root landing starts without staff context.
