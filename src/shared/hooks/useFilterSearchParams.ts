@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Direction, WorkField } from '@/gql/graphql';
 
+import { trackEvent } from '../analytics';
+import { normalizePath } from '../analytics/normalizePath';
 import useEntityList from './useEntityList';
 
 type ExtraParamConfig<T> = {
@@ -106,6 +108,7 @@ const useFilterSearchParams = <E extends ExtraParamsConfig = Record<string, neve
       for (const stateKey of Object.keys(options.extraParams)) {
         setters[stateKey] = (value: string) => {
           setExtraState((prev) => ({ ...prev, [stateKey]: value }));
+          trackEvent('Filter', stateKey, normalizePath(window.location.pathname));
           entityList.changePage(1);
         };
       }

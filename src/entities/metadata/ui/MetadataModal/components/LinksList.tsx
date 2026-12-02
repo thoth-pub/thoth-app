@@ -2,6 +2,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import WarningIcon from '@mui/icons-material/Warning';
 import { Activity } from 'react';
 
+import { trackEvent } from '@/src/shared/analytics';
 import { Button, Tooltip, TranslatedContent, Typography } from '@/src/shared/ui';
 import { getSpecificationPlaceholder } from '@/src/shared/utils';
 
@@ -37,6 +38,7 @@ export const LinksList = (props: LinksListProps) => {
               component="a"
               color="primary"
               href={data}
+              onClick={() => trackEvent('Export', 'download', key)}
               rel="noopener noreferrer"
               endIcon={<DownloadIcon />}
             >

@@ -6,6 +6,7 @@ import { SessionContext } from 'next-auth/react';
 import { use, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { trackEvent } from '@/src/shared/analytics';
 import { subscribeToUnauthenticated } from '@/src/shared/api/graphqlService';
 import { ROUTES } from '@/src/shared/constants';
 import { Button, TranslatedContent, Typography } from '@/src/shared/ui';
@@ -253,6 +254,7 @@ const SessionWatch = () => {
     if (hasRedirected.current || !isGatedPath(pathname)) return;
 
     hasRedirected.current = true;
+    trackEvent('Auth', 'session_expired');
     router.replace(buildSignInPath(pathname));
   });
 
