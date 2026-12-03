@@ -88,6 +88,7 @@ type Documents = {
     "\n  mutation ReplacePublisherServiceConfiguration($data: ReplacePublisherServiceConfigurationInput!) {\n    replacePublisherServiceConfiguration(data: $data) {\n      subscriptionPackage\n      effectiveCapabilities\n      enabledDistributionPlatforms {\n        platform\n      }\n      updatedAt\n    }\n  }\n": typeof types.ReplacePublisherServiceConfigurationDocument,
     "\n  query GetPublishers($publishers: [Uuid!]!, $offset: Int!, $limit: Int) {\n    publishers(publishers: $publishers, offset: $offset, limit: $limit) {\n      ...PublisherFragment\n    }\n  }\n": typeof types.GetPublishersDocument,
     "\n  query GetPublisher($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n    }\n  }\n": typeof types.GetPublisherDocument,
+    "\n  query GetPublisherMetricsDashboardUrl($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n": typeof types.GetPublisherMetricsDashboardUrlDocument,
     "\n  query GetPublisherAdmin($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n      zitadelId\n    }\n  }\n": typeof types.GetPublisherAdminDocument,
     "\n  mutation UpdatePublisher($data: PatchPublisher!) {\n    updatePublisher(data: $data) {\n      ...PublisherFragment\n    }\n  }\n": typeof types.UpdatePublisherDocument,
     "\n  query GetPublisherServiceConfiguration($publisherId: Uuid!) {\n    publisherServiceConfiguration(publisherId: $publisherId) {\n      subscriptionPackage\n      effectiveCapabilities\n      enabledDistributionPlatforms {\n        platform\n      }\n      updatedAt\n    }\n  }\n": typeof types.GetPublisherServiceConfigurationDocument,
@@ -252,6 +253,7 @@ const documents: Documents = {
     "\n  mutation ReplacePublisherServiceConfiguration($data: ReplacePublisherServiceConfigurationInput!) {\n    replacePublisherServiceConfiguration(data: $data) {\n      subscriptionPackage\n      effectiveCapabilities\n      enabledDistributionPlatforms {\n        platform\n      }\n      updatedAt\n    }\n  }\n": types.ReplacePublisherServiceConfigurationDocument,
     "\n  query GetPublishers($publishers: [Uuid!]!, $offset: Int!, $limit: Int) {\n    publishers(publishers: $publishers, offset: $offset, limit: $limit) {\n      ...PublisherFragment\n    }\n  }\n": types.GetPublishersDocument,
     "\n  query GetPublisher($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n    }\n  }\n": types.GetPublisherDocument,
+    "\n  query GetPublisherMetricsDashboardUrl($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n": types.GetPublisherMetricsDashboardUrlDocument,
     "\n  query GetPublisherAdmin($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n      zitadelId\n    }\n  }\n": types.GetPublisherAdminDocument,
     "\n  mutation UpdatePublisher($data: PatchPublisher!) {\n    updatePublisher(data: $data) {\n      ...PublisherFragment\n    }\n  }\n": types.UpdatePublisherDocument,
     "\n  query GetPublisherServiceConfiguration($publisherId: Uuid!) {\n    publisherServiceConfiguration(publisherId: $publisherId) {\n      subscriptionPackage\n      effectiveCapabilities\n      enabledDistributionPlatforms {\n        platform\n      }\n      updatedAt\n    }\n  }\n": types.GetPublisherServiceConfigurationDocument,
@@ -652,6 +654,10 @@ export function graphql(source: "\n  query GetPublishers($publishers: [Uuid!]!, 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query GetPublisher($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n    }\n  }\n"): (typeof documents)["\n  query GetPublisher($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query GetPublisherMetricsDashboardUrl($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n"): (typeof documents)["\n  query GetPublisherMetricsDashboardUrl($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

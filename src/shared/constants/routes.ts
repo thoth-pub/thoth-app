@@ -19,6 +19,7 @@ export const ROUTES = {
   WORKS: '/works',
   SERIES: '/series',
   PUBLISHER: '/publisher',
+  METRICS: '/metrics',
   // Admin namespace: the existing staff publisher directory.
   PUBLISHERS: '/admin/publishers',
   // Admin namespace: superuser contributor administration (APP-ADM-CONTRIB-01).

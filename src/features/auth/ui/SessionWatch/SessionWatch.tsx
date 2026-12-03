@@ -38,7 +38,7 @@ export const RETURN_TO_PARAM = 'returnTo';
  * return target may lead. The matcher must stay a literal for Next.js to analyse
  * it, so it cannot import this list; the test pins the two together.
  */
-export const WORKSPACE_ROUTES = ['/dashboard', '/publisher', '/series', '/sets', '/works/:path*'] as const;
+export const WORKSPACE_ROUTES = ['/dashboard', '/metrics', '/publisher', '/series', '/sets', '/works/:path*'] as const;
 
 /** Every route the proxy gates: the landing, the Admin namespace and the publisher workspace. */
 const GATED_ROUTES = [ROUTES.ROOT, `${ROUTES.ADMIN}/:path*`, ...WORKSPACE_ROUTES] as const;

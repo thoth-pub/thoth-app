@@ -13,6 +13,7 @@ import dashboardDe from '../locales/de/dashboard.json';
 import filtersDe from '../locales/de/filters.json';
 import formsDe from '../locales/de/forms.json';
 import markdownDe from '../locales/de/markdown';
+import metricsDe from '../locales/de/metrics.json';
 import navigationDe from '../locales/de/navigation.json';
 import notificationsDe from '../locales/de/notifications.json';
 import profileDe from '../locales/de/profile.json';
@@ -28,6 +29,7 @@ import dashboardEn from '../locales/en/dashboard.json';
 import filtersEn from '../locales/en/filters.json';
 import formsEn from '../locales/en/forms.json';
 import markdownEn from '../locales/en/markdown';
+import metricsEn from '../locales/en/metrics.json';
 import navigationEn from '../locales/en/navigation.json';
 import notificationsEn from '../locales/en/notifications.json';
 import profileEn from '../locales/en/profile.json';
@@ -43,6 +45,7 @@ import dashboardEs from '../locales/es/dashboard.json';
 import filtersEs from '../locales/es/filters.json';
 import formsEs from '../locales/es/forms.json';
 import markdownEs from '../locales/es/markdown';
+import metricsEs from '../locales/es/metrics.json';
 import navigationEs from '../locales/es/navigation.json';
 import notificationsEs from '../locales/es/notifications.json';
 import profileEs from '../locales/es/profile.json';
@@ -58,6 +61,7 @@ import dashboardPt from '../locales/pt/dashboard.json';
 import filtersPt from '../locales/pt/filters.json';
 import formsPt from '../locales/pt/forms.json';
 import markdownPt from '../locales/pt/markdown';
+import metricsPt from '../locales/pt/metrics.json';
 import navigationPt from '../locales/pt/navigation.json';
 import notificationsPt from '../locales/pt/notifications.json';
 import profilePt from '../locales/pt/profile.json';
@@ -77,6 +81,7 @@ i18n
         common: commonEn,
         dashboard: dashboardEn,
         navigation: navigationEn,
+        metrics: metricsEn,
         profile: profileEn,
         forms: resolveMarkdownRefs(formsEn, markdownEn),
         filters: filtersEn,
@@ -92,6 +97,7 @@ i18n
         common: commonPt,
         dashboard: dashboardPt,
         navigation: navigationPt,
+        metrics: metricsPt,
         profile: profilePt,
         forms: resolveMarkdownRefs(formsPt, markdownPt),
         filters: filtersPt,
@@ -107,6 +113,7 @@ i18n
         common: commonEs,
         dashboard: dashboardEs,
         navigation: navigationEs,
+        metrics: metricsEs,
         profile: profileEs,
         forms: resolveMarkdownRefs(formsEs, markdownEs),
         filters: filtersEs,
@@ -122,6 +129,7 @@ i18n
         common: commonDe,
         dashboard: dashboardDe,
         navigation: navigationDe,
+        metrics: metricsDe,
         profile: profileDe,
         forms: resolveMarkdownRefs(formsDe, markdownDe),
         filters: filtersDe,

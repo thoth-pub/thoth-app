@@ -318,7 +318,7 @@ export const authOptions: NextAuthOptions = {
       // other value is dropped, never echoed. NextAuth runs this callback again
       // on a URL it already produced, so a `/` URL keeps the target it carries.
       const landing = `${baseUrl}${ROUTES.ROOT}`;
-      const workspaceRoutes = ['/dashboard', '/publisher', '/series', '/sets', '/works/:path*'];
+      const workspaceRoutes = ['/dashboard', '/metrics', '/publisher', '/series', '/sets', '/works/:path*'];
 
       let target: string | null = null;
       try {
