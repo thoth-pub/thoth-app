@@ -1,0 +1,61 @@
+{
+  "yourPackage": "Your package",
+  "seeWhatsIncluded": "See what's included",
+  "whatsIncluded": "What's included",
+  "goFurther": "Go further",
+  "close": "Close",
+  "everythingInPlus": "Everything in {{name}}, plus:",
+  "moreAbout": "More about {{name}}",
+  "upgradeContact": "Ready to upgrade? Contact us at",
+  "pricing": "See packages and pricing",
+  "newTab": "opens in a new tab",
+  "topPackageLead": "Pyramid includes everything in the other packages. Need something beyond it? See our",
+  "bespokeServices": "bespoke services",
+  "topPackageContact": "or contact us at",
+  "oasis": {
+    "label": "Free package",
+    "description": "A free, self-service foundation for open access publishers: metadata management, platform integrations and industry-standard exports in one place.",
+    "features": [
+      "Metadata management for books and chapters",
+      "Integrates with OMP and other publishing workflows",
+      "Exports in ONIX, MARC, KBART, CSV, BibTeX, and Crossref XML",
+      "Open APIs with no platform lock-in"
+    ]
+  },
+  "obelisk": {
+    "label": "Distribution package",
+    "description": "Built on Oasis. Adds automated distribution, DOI registration support, file hosting and archiving to extend the reach of your catalogue.",
+    "inherits": "Everything in Oasis",
+    "features": [
+      "File hosting via global CDN under your own domain",
+      "Crossref membership and automated DOI registration",
+      "Distribution to platforms, aggregators, and discovery indexes",
+      "Long-term archiving and preservation",
+      "OAPEN and DOAB membership support"
+    ]
+  },
+  "sphinx": {
+    "label": "Insights package",
+    "description": "Built on Obelisk. A unified, privacy-respecting view of how your open access titles are discovered, accessed and used across platforms.",
+    "inherits": "Everything in Oasis and Obelisk",
+    "features": [
+      "Normalised usage data collected from the platforms you distribute to",
+      "Publisher-branded dashboard for exploring usage against your metadata",
+      "Flexible breakdowns by platform, geography, date, and key metadata fields",
+      "CSV export and downloadable PDF reports",
+      "Embeddable book-level usage widget for landing pages"
+    ]
+  },
+  "pyramid": {
+    "label": "All-in-one package",
+    "description": "Thoth's all-in-one package: metadata, dissemination, usage insights and a high-performance website and catalogue, all from a single source of truth.",
+    "inherits": "Everything in Oasis, Obelisk and Sphinx",
+    "features": [
+      "Website and catalogue generated directly from your Thoth metadata",
+      "Publisher-owned website and catalogue under your own domain",
+      "Fast, resilient hosting that scales with traffic and avoids site slowdowns",
+      "Built-in ecommerce for selling print and digital editions",
+      "Privacy-first analytics with Matomo, included as an alternative to Google Analytics"
+    ]
+  }
+}

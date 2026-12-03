@@ -20,6 +20,7 @@ import { SignOutButton } from '../../auth';
 import ContentLanguage from '../../i18n/ContentLanguage';
 import { ChangeActivePublisher } from '../../publisher';
 import PublisherOperatingContext from '../../publisher/ui/PublisherOperatingContext/PublisherOperatingContext';
+import PublisherPackage from '../../publisher/ui/PublisherPackage/PublisherPackage';
 
 type NavigationGroupProps = {
   label: string;
@@ -45,8 +46,12 @@ type NavigationGroupProps = {
 // The destinations, their routes, ordering and semantics are exactly the
 // collections passed in - this component groups presentation only and decides
 // nothing about which pages exist or who may reach them.
+//
+// APP-PKG-MENU-01 makes the group the one part of the shell that gives way on a
+// short window: the list of destinations scrolls inside its own border, so the
+// logo above it and the account area below it are never cut off.
 const NavigationGroup = ({ label, hasVisibleHeading = true, pages, isExpanded, children }: NavigationGroupProps) => (
-  <div className="flex flex-col gap-3">
+  <div className="flex min-h-0 flex-col gap-3">
     {isExpanded && hasVisibleHeading && (
       <Typography color="primary" component="h2" variant="body2" className="px-1 font-semibold tracking-wide uppercase">
         {label}
@@ -55,8 +60,8 @@ const NavigationGroup = ({ label, hasVisibleHeading = true, pages, isExpanded, c
 
     {children}
 
-    <nav aria-label={label}>
-      <ul className="flex flex-col rounded-(--border-nav-radius) border border-(--color-nav-border)">
+    <nav aria-label={label} className="flex min-h-0 flex-col">
+      <ul className="scrollbar-hidden flex min-h-0 flex-col overflow-y-auto rounded-(--border-nav-radius) border border-(--color-nav-border)">
         {pages.map(({ name, href, icon: Icon, isNew }) => (
           <li key={href} className={`py-2 duration-300 hover:bg-(--color-hover) ${isExpanded ? 'px-4' : 'px-1.5'}`}>
             <Link href={href} className="flex shrink-0 items-center gap-2">
@@ -135,7 +140,7 @@ const Navigation = ({ mode = 'publisher' }: NavigationProps) => {
         animate={{ width: isExpanded ? '15rem' : '2.5rem' }}
         className="flex h-full max-w-60 flex-col gap-4 overflow-hidden duration-300"
       >
-        <div className={`flex items-center justify-between gap-4 ${isExpanded ? 'flex-row' : 'flex-col'}`}>
+        <div className={`flex shrink-0 items-center justify-between gap-4 ${isExpanded ? 'flex-row' : 'flex-col'}`}>
           {/* The shell home action stays inside the current application. */}
           <Link className="cursor-pointer" href={isAdminMode ? ROUTES.ADMIN : ROUTES.DASHBOARD}>
             <Activity mode={isExpanded ? 'visible' : 'hidden'}>
@@ -193,30 +198,39 @@ const Navigation = ({ mode = 'publisher' }: NavigationProps) => {
         )}
 
         {isExpanded && (
-          <div
-            className={`mt-auto flex gap-2 rounded-(--border-nav-radius) border border-(--color-nav-border) py-2 ${isExpanded ? 'px-4' : 'h-10 w-10 px-1.5'}`}
-          >
-            <div
-              className={`flex max-w-full flex-1 flex-col gap-1 transition-opacity duration-300 ${isExpanded ? 'opacity-100' : 'opacity-0'}`}
-            >
-              <div className="flex items-center justify-between gap-1">
-                <Typography color="primary" component="span" className="max-w-[85%] truncate font-semibold">
-                  {user.firstName} {user.lastName}
-                </Typography>
-                <IconButton className="shrink-0 p-0" onClick={handleUserMenuOpen}>
-                  <ArrowDropDownRoundedIcon className={isUserMenuOpen ? 'rotate-180' : 'rotate-0'} />
-                </IconButton>
-              </div>
+          /* APP-PKG-MENU-01: the account box. In the publisher workspace the
+             active publisher's package sits on top of the user's name, inside
+             the same border, which is highlighted while the package panel is
+             open. Admin has no publisher, so it shows no package. */
+          <div className="mt-auto flex shrink-0 flex-col rounded-(--border-nav-radius) border border-(--color-nav-border) has-[[data-package-panel=open]]:border-(--color-primary)">
+            {!isAdminMode && <PublisherPackage />}
 
-              <Typography color="primary" component="span" variant="body2" className="overflow-hidden text-ellipsis">
-                {user.email}
-              </Typography>
-              {isUserMenuOpen && <ContentLanguage />}
+            <div className="flex gap-2 px-4 py-2">
+              <div
+                className={`flex max-w-full flex-1 flex-col gap-1 transition-opacity duration-300 ${isExpanded ? 'opacity-100' : 'opacity-0'}`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <Typography color="primary" component="span" className="max-w-[85%] truncate font-semibold">
+                    {user.firstName} {user.lastName}
+                  </Typography>
+                  <IconButton className="shrink-0 p-0" onClick={handleUserMenuOpen}>
+                    <ArrowDropDownRoundedIcon className={isUserMenuOpen ? 'rotate-180' : 'rotate-0'} />
+                  </IconButton>
+                </div>
+
+                <Typography color="primary" component="span" variant="body2" className="overflow-hidden text-ellipsis">
+                  {user.email}
+                </Typography>
+                {isUserMenuOpen && <ContentLanguage />}
+              </div>
             </div>
           </div>
         )}
 
-        <div className={`flex justify-center ${!isExpanded ? 'mt-auto' : ''}`}>
+        <div className={`flex shrink-0 flex-col items-center gap-4 ${!isExpanded ? 'mt-auto' : ''}`}>
+          {/* Collapsed, the account box is hidden, so the package is its icon
+              alone, above the sign-out action. */}
+          {!isExpanded && !isAdminMode && <PublisherPackage isCompact />}
           <SignOutButton />
         </div>
       </motion.div>

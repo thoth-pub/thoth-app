@@ -1,0 +1,61 @@
+{
+  "yourPackage": "Su paquete",
+  "seeWhatsIncluded": "Ver qué incluye",
+  "whatsIncluded": "Qué incluye",
+  "goFurther": "Ir más allá",
+  "close": "Cerrar",
+  "everythingInPlus": "Todo lo de {{name}} y además:",
+  "moreAbout": "Más sobre {{name}}",
+  "upgradeContact": "¿Listo para mejorar su suscripción? Escríbanos a",
+  "pricing": "Ver paquetes y precios",
+  "newTab": "se abre en una pestaña nueva",
+  "topPackageLead": "Pyramid incluye todo lo de los demás paquetes. ¿Necesita algo más? Consulte nuestros",
+  "bespokeServices": "servicios a medida",
+  "topPackageContact": "o escríbanos a",
+  "oasis": {
+    "label": "Paquete gratuito",
+    "description": "Una base gratuita y de autoservicio para editoriales de acceso abierto: gestión de metadatos, integraciones con plataformas y exportaciones en formatos estándar del sector, en un solo lugar.",
+    "features": [
+      "Gestión de metadatos de libros y capítulos",
+      "Integración con OMP y otros flujos de trabajo editoriales",
+      "Exportaciones en ONIX, MARC, KBART, CSV, BibTeX y Crossref XML",
+      "API abiertas, sin dependencia de una plataforma"
+    ]
+  },
+  "obelisk": {
+    "label": "Paquete de distribución",
+    "description": "Se basa en Oasis. Añade distribución automatizada, apoyo para el registro de DOI, alojamiento de archivos y archivado para ampliar el alcance de su catálogo.",
+    "inherits": "Todo lo de Oasis",
+    "features": [
+      "Alojamiento de archivos en una CDN global bajo su propio dominio",
+      "Membresía de Crossref y registro automatizado de DOI",
+      "Distribución a plataformas, agregadores e índices de descubrimiento",
+      "Archivado y preservación a largo plazo",
+      "Apoyo para la membresía en OAPEN y DOAB"
+    ]
+  },
+  "sphinx": {
+    "label": "Paquete de análisis",
+    "description": "Se basa en Obelisk. Una visión unificada y respetuosa con la privacidad de cómo se descubren, se consultan y se usan sus títulos de acceso abierto en las distintas plataformas.",
+    "inherits": "Todo lo de Oasis y Obelisk",
+    "features": [
+      "Datos de uso normalizados, recogidos de las plataformas a las que distribuye",
+      "Panel con la marca de su editorial para explorar el uso junto a sus metadatos",
+      "Desgloses flexibles por plataforma, geografía, fecha y campos clave de metadatos",
+      "Exportación en CSV e informes en PDF descargables",
+      "Widget de uso por libro, integrable en las páginas de cada título"
+    ]
+  },
+  "pyramid": {
+    "label": "Paquete todo en uno",
+    "description": "El paquete todo en uno de Thoth: metadatos, difusión, análisis de uso y un sitio web con catálogo de alto rendimiento, todo desde una única fuente de datos.",
+    "inherits": "Todo lo de Oasis, Obelisk y Sphinx",
+    "features": [
+      "Sitio web y catálogo generados directamente a partir de sus metadatos de Thoth",
+      "Sitio web y catálogo propios de la editorial, bajo su propio dominio",
+      "Alojamiento rápido y resistente, que crece con el tráfico y evita la lentitud del sitio",
+      "Comercio electrónico integrado para vender ediciones impresas y digitales",
+      "Analítica respetuosa con la privacidad con Matomo, incluida como alternativa a Google Analytics"
+    ]
+  }
+}

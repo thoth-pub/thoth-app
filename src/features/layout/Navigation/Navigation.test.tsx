@@ -33,8 +33,16 @@ vi.mock('../../publisher', () => ({
 vi.mock('../../publisher/ui/PublisherOperatingContext/PublisherOperatingContext', () => ({
   default: () => <div data-testid="publisher-operating-context" />,
 }));
+// APP-PKG-MENU-01: the package control reads the publisher's package and owns
+// its panel; the shell only decides where it sits, in which form and in which
+// mode. The stub reports the form it was asked for.
+vi.mock('../../publisher/ui/PublisherPackage/PublisherPackage', () => ({
+  default: ({ isCompact }: { isCompact?: boolean }) => (
+    <div data-testid="publisher-package" data-compact={String(Boolean(isCompact))} />
+  ),
+}));
 vi.mock('../../auth', () => ({
-  SignOutButton: () => null,
+  SignOutButton: () => <div data-testid="sign-out" />,
 }));
 vi.mock('../../i18n/ContentLanguage', () => ({
   default: () => null,
@@ -418,6 +426,99 @@ describe('Navigation', () => {
       expect(publishers).toBeDefined();
       expect(publishers).toHaveClass('items-center', FORMER_RHYTHM);
       expect(publishers?.closest('li')).toHaveClass('py-2', 'px-1.5');
+    });
+  });
+
+  // APP-PKG-MENU-01 (thoth-app#346): where the publisher's package sits in the
+  // shell. What the control shows is its own business and is tested with it.
+  describe('publisher package (APP-PKG-MENU-01)', () => {
+    // One code path for both: each has an active publisher, and the control
+    // reads that publisher's package itself.
+    it.each([
+      ['an ordinary publisher user', false],
+      ['Thoth staff working in a publisher', true],
+    ] as const)('puts the package on top of the account, inside the same box, for %s', (_case, isSuperuser) => {
+      useUserMock.mockReturnValue({ user: createUser(isSuperuser), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const packageControl = screen.getByTestId('publisher-package');
+      const accountBox = packageControl.parentElement as HTMLElement;
+
+      expect(screen.getAllByTestId('publisher-package')).toHaveLength(1);
+      expect(packageControl).toHaveAttribute('data-compact', 'false');
+      expect(accountBox.firstElementChild).toBe(packageControl);
+      expect(within(accountBox).getByText('Alex Doe')).toBeInTheDocument();
+      expect(within(accountBox).getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    it('highlights the account box while the package panel is open', () => {
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      // The control marks itself with `data-package-panel`; the box reads it.
+      expect(screen.getByTestId('publisher-package').parentElement).toHaveClass(
+        'border-(--color-nav-border)',
+        'has-[[data-package-panel=open]]:border-(--color-primary)',
+      );
+    });
+
+    it.each([['expanded'], ['collapsed']] as const)(
+      'shows no package in Admin, which has no publisher (%s)',
+      (state) => {
+        if (state === 'collapsed') collapse();
+        useUserMock.mockReturnValue({ user: createUser(true), isAuthoritative: true });
+
+        renderNavigation('admin');
+
+        expect(screen.queryByTestId('publisher-package')).not.toBeInTheDocument();
+      },
+    );
+
+    it('keeps the account box as it was in Admin', () => {
+      useUserMock.mockReturnValue({ user: createUser(true), isAuthoritative: true });
+
+      renderNavigation('admin');
+
+      expect(screen.getByText('Alex Doe')).toBeInTheDocument();
+      expect(screen.getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    it('shows the package as its icon alone, above sign-out, when the menu is collapsed', () => {
+      collapse();
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const packageControl = screen.getByTestId('publisher-package');
+      const signOut = screen.getByTestId('sign-out');
+
+      expect(screen.getAllByTestId('publisher-package')).toHaveLength(1);
+      expect(packageControl).toHaveAttribute('data-compact', 'true');
+      expect(packageControl.parentElement).toBe(signOut.parentElement);
+      expect(packageControl.nextElementSibling).toBe(signOut);
+      // The account box itself is not shown in the collapsed menu.
+      expect(screen.queryByText('user@example.com')).not.toBeInTheDocument();
+    });
+
+    // The band makes the expanded menu taller, so on a short window the list of
+    // destinations scrolls inside its own border instead of pushing the account
+    // area and sign-out out of view. jsdom measures no pixels, so this is pinned
+    // on the containers that carry it.
+    it('lets the destination list, and only it, give way on a short window', () => {
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const destinations = screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP });
+      const accountBox = screen.getByTestId('publisher-package').parentElement;
+
+      expect(within(destinations).getByRole('list')).toHaveClass('min-h-0', 'overflow-y-auto');
+      expect(destinations).toHaveClass('min-h-0');
+      expect(destinations.parentElement).toHaveClass('min-h-0');
+      expect(accountBox).toHaveClass('shrink-0');
+      expect(screen.getByTestId('sign-out').parentElement).toHaveClass('shrink-0');
     });
   });
 });
