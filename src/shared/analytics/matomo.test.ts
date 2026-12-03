@@ -72,6 +72,21 @@ describe('matomo', () => {
     expect(commands).toContainEqual(['setReferrerUrl', `${window.location.origin}/works/:id`]);
   });
 
+  it('sets the role and the release dimensions', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_RELEASE', 'abc1234');
+    const { setRole, setRelease, ROLE_DIMENSION_ID, RELEASE_DIMENSION_ID } = await load('analytics.thoth.pub', '13');
+
+    setRole('editor');
+    setRole(null);
+    setRelease();
+
+    expect(window._paq?.slice(CONFIG.length)).toEqual([
+      ['setCustomDimension', ROLE_DIMENSION_ID, 'editor'],
+      ['deleteCustomDimension', ROLE_DIMENSION_ID],
+      ['setCustomDimension', RELEASE_DIMENSION_ID, 'abc1234'],
+    ]);
+  });
+
   it('sets the user and the publisher dimension, and clears them', async () => {
     const { setUserId, setPublisher, resetUserId, PUBLISHER_DIMENSION_ID } = await load('analytics.thoth.pub', '13');
 
