@@ -19,6 +19,7 @@ import {
   GET_DISTRIBUTION_PLATFORM_OPTIONS,
   GET_PUBLISHER,
   GET_PUBLISHER_ADMIN,
+  GET_PUBLISHER_METRICS_DASHBOARD_URL,
   GET_PUBLISHER_SERVICE_CONFIGURATION,
   GET_PUBLISHER_SERVICE_CONFIGURATION_REPORT,
   GET_PUBLISHER_SERVICE_CONFIGURATION_REPORT_COUNT,
@@ -137,6 +138,13 @@ export class PublisherService extends BaseService<PublisherEntity, PublisherDto,
     await this.graphqlService.mutation(DELETE_CONTACT, {
       contactId,
     });
+  }
+
+  // The publisher's metrics dashboard URL, or null when a superuser has not set one.
+  async getPublisherMetricsDashboardUrl(publisherId: PublisherId) {
+    const { publisher } = await this.graphqlService.query(GET_PUBLISHER_METRICS_DASHBOARD_URL, { publisherId });
+
+    return publisher.metricsDashboardUrl ?? null;
   }
 
   // APP-01A: read-only. Reads the protected desired service configuration for a

@@ -4,6 +4,7 @@ import { Button, Typography } from '@mui/material';
 
 import { PublisherCapability } from '@/gql/graphql';
 import { usePublisherStateMachine } from '@/src/entities/publisher';
+import usePublisherMetricsDashboardUrl from '@/src/entities/publisher/api/hooks/usePublisherMetricsDashboardUrl';
 import usePublisherServiceConfiguration from '@/src/entities/publisher/api/hooks/usePublisherServiceConfiguration';
 import { NAMESPACES } from '@/src/shared/i18n/model/i18n.types';
 import { ContentSection, Skeleton, TranslatedContent } from '@/src/shared/ui';
@@ -13,6 +14,17 @@ import MetricsPreview from './MetricsPreview';
 export const PRICING_URL = 'https://thoth.pub/pricing';
 export const CONTACT_EMAIL = 'info@thoth.pub';
 
+// Only an https URL is ever linked; anything else is treated as "no URL".
+export const toSafeDashboardUrl = (value: string | null) => {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
 // The package is never inspected here: the backend's effective capabilities
 // decide whether this publisher has metrics. A failed read shows the neutral
 // "not available" message rather than an upsell a subscriber might wrongly see.
@@ -21,6 +33,10 @@ const Metrics = () => {
   const { serviceConfiguration, isLoading, error } = usePublisherServiceConfiguration(activePublisher?.id ?? '');
 
   const hasMetrics = serviceConfiguration?.effectiveCapabilities.includes(PublisherCapability.MetricsDashboard);
+  const { metricsDashboardUrl, isLoading: isUrlLoading } = usePublisherMetricsDashboardUrl(
+    hasMetrics ? (activePublisher?.id ?? '') : '',
+  );
+  const dashboardUrl = toSafeDashboardUrl(metricsDashboardUrl);
 
   return (
     <>
@@ -30,8 +46,17 @@ const Metrics = () => {
         </Typography>
       </ContentSection>
       <ContentSection>
-        {isLoading ? (
+        {isLoading || (hasMetrics && isUrlLoading) ? (
           <Skeleton variant="rounded" height={160} />
+        ) : hasMetrics && dashboardUrl ? (
+          <div className="flex flex-col items-start gap-3 pl-4">
+            <Typography>
+              <TranslatedContent content="dashboardBody" namespace={NAMESPACES.enum.metrics} />
+            </Typography>
+            <Button variant="contained" href={dashboardUrl} target="_blank" rel="noopener noreferrer">
+              <TranslatedContent content="openDashboard" namespace={NAMESPACES.enum.metrics} />
+            </Button>
+          </div>
         ) : hasMetrics || error || !serviceConfiguration ? (
           <Typography className="pl-4">
             <TranslatedContent content="unavailable" namespace={NAMESPACES.enum.metrics} />

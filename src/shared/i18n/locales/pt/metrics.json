@@ -7,5 +7,7 @@
   "contact": "Pronto para mudar de plano? Contacte-nos em",
   "previewDownloads": "Downloads",
   "previewCountries": "Países",
-  "previewPlatforms": "Plataformas"
+  "previewPlatforms": "Plataformas",
+  "dashboardBody": "Utilização dos seus livros e capítulos em todas as plataformas, mantida atualizada pelo Thoth.",
+  "openDashboard": "Abrir o painel de métricas (abre num novo separador)"
 }
