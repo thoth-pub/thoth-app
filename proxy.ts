@@ -103,5 +103,5 @@ export async function proxy(request: NextRequest) {
 // are the authenticated surfaces: the role-resolution landing, the Admin
 // namespace, and the root-level publisher workspace routes.
 export const config = {
-  matcher: ['/', '/admin/:path*', '/dashboard', '/publisher', '/series', '/sets', '/works/:path*'],
+  matcher: ['/', '/admin/:path*', '/dashboard', '/metrics', '/publisher', '/series', '/sets', '/works/:path*'],
 };

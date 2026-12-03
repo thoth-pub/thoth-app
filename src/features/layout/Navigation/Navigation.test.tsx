@@ -68,6 +68,7 @@ const PUBLISHER_CONTEXT_DESTINATIONS = [
   ['series', '/series'],
   ['sets', '/sets'],
   ['publisher', '/publisher'],
+  ['metrics', '/metrics'],
 ] as const;
 
 // The Admin shell's own destinations - and only these in this slice. No
@@ -120,7 +121,7 @@ describe('Navigation', () => {
       const publisherContext = within(screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP }));
 
       for (const [name, href] of PUBLISHER_CONTEXT_DESTINATIONS) {
-        expect(publisherContext.getByRole('link', { name })).toHaveAttribute('href', href);
+        expect(publisherContext.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute('href', href);
       }
 
       expect(publisherContext.getAllByRole('link')).toHaveLength(PUBLISHER_CONTEXT_DESTINATIONS.length);

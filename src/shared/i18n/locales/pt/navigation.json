@@ -19,5 +19,7 @@
   "returnToAdmin": "Voltar à Administração",
   "adminHome": "Início da Administração",
   "adminHomeIntro": "Faça a gestão das editoras a partir do diretório de editoras.",
-  "contributors": "colaboradores"
+  "contributors": "colaboradores",
+  "metrics": "métricas",
+  "new": "novo"
 }

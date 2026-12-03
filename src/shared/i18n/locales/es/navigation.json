@@ -19,5 +19,7 @@
   "returnToAdmin": "Volver a administración",
   "adminHome": "Inicio de administración",
   "adminHomeIntro": "Gestione las editoriales desde el directorio de editoriales.",
-  "contributors": "colaboradores"
+  "contributors": "colaboradores",
+  "metrics": "métricas",
+  "new": "nuevo"
 }

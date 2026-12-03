@@ -232,7 +232,7 @@ describe('the return target (#285)', () => {
 describe('proxy matcher', () => {
   it('is unchanged', () => {
     expect(config).toEqual({
-      matcher: ['/', '/admin/:path*', '/dashboard', '/publisher', '/series', '/sets', '/works/:path*'],
+      matcher: ['/', '/admin/:path*', '/dashboard', '/metrics', '/publisher', '/series', '/sets', '/works/:path*'],
     });
   });
 });
