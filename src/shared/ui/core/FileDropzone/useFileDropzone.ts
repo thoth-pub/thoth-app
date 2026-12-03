@@ -2,6 +2,9 @@
 
 import { useRef, useState } from 'react';
 
+import { trackEvent } from '@/src/shared/analytics';
+import { sanitizeLabel } from '@/src/shared/analytics/label';
+
 export type UseFileDropzoneOptions = {
   // busy locks selection while a surrounding request is in flight: unlike
   // disabled it never triggers onDisabledAction, and unlike loading it carries
@@ -47,6 +50,16 @@ const useFileDropzone = ({
     }
 
     try {
+      // The file's extension and size in KB: never its name (thoth-app#339).
+      const extension = file.name.includes('.') ? (file.name.split('.').pop() ?? '') : '';
+
+      trackEvent(
+        'Upload',
+        'file_selected',
+        sanitizeLabel(extension.toLowerCase().slice(0, 10)),
+        Math.round(file.size / 1024),
+      );
+
       // Selection is an event boundary: consumers handle domain failures in
       // their callback, while this catch prevents a rejected callback from
       // becoming an unhandled promise.

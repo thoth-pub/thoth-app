@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Modal } from '@mui/material';
+import { useEffect, useRef } from 'react';
 import {
   type Control,
   type DefaultValues,
@@ -12,6 +13,8 @@ import {
 } from 'react-hook-form';
 import type { ZodType } from 'zod';
 
+import { trackEvent } from '@/src/shared/analytics';
+import { sanitizeLabel } from '@/src/shared/analytics/label';
 import { useEscapeKey, useIsDesktop } from '@/src/shared/hooks';
 import type { Id } from '@/src/shared/interfaces';
 import { useActiveFormNavigationTarget } from '@/src/shared/store/forms/ActiveFormNavigation';
@@ -67,7 +70,7 @@ export const FormWrapper = <T extends FieldValues>(props: FormProps<T>) => {
     handleSubmit,
     reset,
     setValue,
-    formState: { isValid, isDirty, isSubmitting },
+    formState: { isValid, isDirty, isSubmitting, errors },
   } = useForm({
     resolver: zodResolver(validationSchema),
     mode: validationMode,
@@ -77,13 +80,46 @@ export const FormWrapper = <T extends FieldValues>(props: FormProps<T>) => {
   const isDesktop = useIsDesktop(980);
   const formRef = useActiveFormNavigationTarget(formId, formLabel);
 
-  useEscapeKey(onClose, !isDesktop);
-
   const isSubmitDisabled = !isValid || !isDirty || isSubmitting;
 
-  const handleSubmitForm = handleSubmit(async (data) => {
-    await onSubmit(data as T);
-  });
+  // Funnel events (thoth-app#339): a form opened, then submitted or cancelled, with how long it was open. Only the
+  // form's constant id is sent, never a value.
+  const formName = sanitizeLabel(formId);
+  const openedAt = useRef(0);
+  const wasSubmitted = useRef(false);
+  const reportedFields = useRef(new Set<string>());
+
+  useEffect(() => {
+    openedAt.current = Date.now();
+    trackEvent('Form', 'open', formName);
+  }, [formName]);
+
+  // Each field is reported the first time it shows an error in this form: the field's name, never what was typed.
+  useEffect(() => {
+    Object.keys(errors).forEach((field) => {
+      if (reportedFields.current.has(field)) return;
+
+      reportedFields.current.add(field);
+      trackEvent('Validation', 'field_error', sanitizeLabel(`${formName}.${field}`));
+    });
+  }, [errors, formName]);
+
+  const secondsOpen = () => Math.round((Date.now() - openedAt.current) / 1000);
+
+  const handleClose = () => {
+    if (!wasSubmitted.current) trackEvent('Form', 'cancel', formName, secondsOpen());
+
+    onClose();
+  };
+
+  useEscapeKey(handleClose, !isDesktop);
+
+  const handleSubmitForm = (event?: React.BaseSyntheticEvent) =>
+    handleSubmit(async (data) => {
+      wasSubmitted.current = true;
+      trackEvent('Form', 'submit', formName, secondsOpen());
+      await onSubmit(data as T);
+    })(event);
 
   return (
     <>
@@ -100,7 +136,7 @@ export const FormWrapper = <T extends FieldValues>(props: FormProps<T>) => {
           <FormControlGroup
             isDisabled={isSubmitDisabled}
             loading={isSubmitting}
-            onClose={onClose}
+            onClose={handleClose}
             onInfo={onInfo}
             showFaqButton={showFaqButton}
             className={controlsClassName}
@@ -108,7 +144,7 @@ export const FormWrapper = <T extends FieldValues>(props: FormProps<T>) => {
           <FormAttentionCue attentionRequest={attentionRequest} />
         </form>
       ) : (
-        <Modal open onClose={onClose}>
+        <Modal open onClose={handleClose}>
           <ModalWrapper>
             <form
               ref={formRef}
@@ -119,7 +155,7 @@ export const FormWrapper = <T extends FieldValues>(props: FormProps<T>) => {
               <FormControlGroup
                 isDisabled={isSubmitDisabled}
                 loading={isSubmitting}
-                onClose={onClose}
+                onClose={handleClose}
                 onInfo={onInfo}
                 showFaqButton={showFaqButton}
                 className={controlsClassName}

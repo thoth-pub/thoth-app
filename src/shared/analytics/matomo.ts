@@ -14,6 +14,10 @@ declare global {
 
 /** The visit-scope "Publisher" custom dimension created on the Matomo site. */
 export const PUBLISHER_DIMENSION_ID = 1;
+/** The visit-scope "Role" custom dimension (superuser, publisher_admin, editor). */
+export const ROLE_DIMENSION_ID = 2;
+/** The visit-scope "Release" custom dimension: the short commit SHA the app was built from. */
+export const RELEASE_DIMENSION_ID = 3;
 
 const HOST = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?(\/[A-Za-z0-9._~/-]*)?$/i;
 
@@ -107,13 +111,25 @@ export const resetUserId = () => {
   push('resetUserId');
 };
 
-export const setPublisher = (publisherName: string | null | undefined) => {
-  if (publisherName) {
-    push('setCustomDimension', PUBLISHER_DIMENSION_ID, publisherName);
+const setDimension = (id: number, value: string | null | undefined) => {
+  if (value) {
+    push('setCustomDimension', id, value);
   } else {
-    push('deleteCustomDimension', PUBLISHER_DIMENSION_ID);
+    push('deleteCustomDimension', id);
   }
 };
+
+export const setPublisher = (publisherName: string | null | undefined) =>
+  setDimension(PUBLISHER_DIMENSION_ID, publisherName);
+
+export const setRole = (role: string | null | undefined) => setDimension(ROLE_DIMENSION_ID, role);
+
+/** The release the running app was built from, or an empty string when the build did not record one. */
+export const appRelease = /^[0-9a-f]{7,40}$/i.test(process.env.NEXT_PUBLIC_APP_RELEASE ?? '')
+  ? (process.env.NEXT_PUBLIC_APP_RELEASE as string)
+  : '';
+
+export const setRelease = () => setDimension(RELEASE_DIMENSION_ID, appRelease);
 
 /** Test hook: forgets the previous URL kept for the referrer. */
 export const resetAnalyticsStateForTests = () => {

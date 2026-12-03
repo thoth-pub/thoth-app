@@ -5,7 +5,7 @@ const trackEvent = vi.hoisted(() => vi.fn());
 
 vi.mock('./matomo', () => ({ trackEvent }));
 
-import { getErrorClass, getOperationName, trackMutation } from './trackMutation';
+import { getErrorClass, getOperationName, SLOW_REQUEST_MS, trackMutation, trackRequestDuration } from './trackMutation';
 
 const document = (name: string | null) => ({
   kind: 'Document',
@@ -56,5 +56,22 @@ describe('trackMutation safety', () => {
     });
 
     expect(() => trackMutation(document('CreateWork'), null)).not.toThrow();
+  });
+});
+
+describe('trackRequestDuration', () => {
+  beforeEach(() => trackEvent.mockClear());
+
+  it('reports only slow requests, with the operation name and the duration', () => {
+    trackRequestDuration(document('GetWorks'), Date.now() - 100);
+    expect(trackEvent).not.toHaveBeenCalled();
+
+    trackRequestDuration(document('GetWorks'), Date.now() - SLOW_REQUEST_MS - 500);
+    expect(trackEvent).toHaveBeenCalledTimes(1);
+
+    const [category, action, name, duration] = trackEvent.mock.calls[0];
+
+    expect([category, action, name]).toEqual(['Performance', 'slow_request', 'GetWorks']);
+    expect(duration).toBeGreaterThanOrEqual(SLOW_REQUEST_MS);
   });
 });
