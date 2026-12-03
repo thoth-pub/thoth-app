@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react';
 
 import { trackEvent } from '@/src/shared/analytics';
-import { sanitizeLabel } from '@/src/shared/analytics/label';
 
 export type UseFileDropzoneOptions = {
   // busy locks selection while a surrounding request is in flight: unlike
@@ -14,6 +13,35 @@ export type UseFileDropzoneOptions = {
   loading?: boolean;
   onDisabledAction?: () => void;
   onFileSelect: (file: File) => void | Promise<void>;
+};
+
+const TRACKED_EXTENSIONS = new Set([
+  'csv',
+  'tsv',
+  'xml',
+  'json',
+  'txt',
+  'onix',
+  'xlsx',
+  'xls',
+  'pdf',
+  'epub',
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'webp',
+  'svg',
+  'zip',
+]);
+
+/** Only a known file extension is reported; anything else is `other`, and no dot is `none`. Never a name fragment. */
+export const trackedExtension = (fileName: string): string => {
+  if (!fileName.includes('.')) return 'none';
+
+  const extension = (fileName.split('.').pop() ?? '').toLowerCase();
+
+  return TRACKED_EXTENSIONS.has(extension) ? extension : 'other';
 };
 
 const useFileDropzone = ({
@@ -51,14 +79,9 @@ const useFileDropzone = ({
 
     try {
       // The file's extension and size in KB: never its name (thoth-app#339).
-      const extension = file.name.includes('.') ? (file.name.split('.').pop() ?? '') : '';
+      const extension = trackedExtension(file.name);
 
-      trackEvent(
-        'Upload',
-        'file_selected',
-        sanitizeLabel(extension.toLowerCase().slice(0, 10)),
-        Math.round(file.size / 1024),
-      );
+      trackEvent('Upload', 'file_selected', extension, Math.round(file.size / 1024));
 
       // Selection is an event boundary: consumers handle domain failures in
       // their callback, while this catch prevents a rejected callback from

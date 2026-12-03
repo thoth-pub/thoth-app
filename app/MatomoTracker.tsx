@@ -47,7 +47,7 @@ const MatomoPageViews = () => {
   // The role the user works in: a superuser, a publisher admin of the active publisher, or an editor.
   let role: string | null = null;
 
-  if (userId !== '') {
+  if (userId !== '' && activePublisher) {
     role = settledUser?.isSuperuser ? 'superuser' : activePublisher?.publisherAdmin ? 'publisher_admin' : 'editor';
   }
 

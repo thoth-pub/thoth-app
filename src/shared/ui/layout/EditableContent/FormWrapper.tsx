@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Modal } from '@mui/material';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   type Control,
   type DefaultValues,
@@ -106,19 +106,20 @@ export const FormWrapper = <T extends FieldValues>(props: FormProps<T>) => {
 
   const secondsOpen = () => Math.round((Date.now() - openedAt.current) / 1000);
 
-  const handleClose = () => {
-    if (!wasSubmitted.current) trackEvent('Form', 'cancel', formName, secondsOpen());
+  const handleClose = useCallback(() => {
+    if (!wasSubmitted.current)
+      trackEvent('Form', 'cancel', formName, Math.round((Date.now() - openedAt.current) / 1000));
 
     onClose();
-  };
+  }, [formName, onClose]);
 
   useEscapeKey(handleClose, !isDesktop);
 
   const handleSubmitForm = (event?: React.BaseSyntheticEvent) =>
     handleSubmit(async (data) => {
-      wasSubmitted.current = true;
       trackEvent('Form', 'submit', formName, secondsOpen());
       await onSubmit(data as T);
+      wasSubmitted.current = true;
     })(event);
 
   return (

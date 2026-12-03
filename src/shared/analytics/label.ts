@@ -8,5 +8,6 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 export const sanitizeLabel = (value: unknown): string =>
   String(value ?? '')
     .replace(UUID, ':id')
+    .replace(/\d{3,}/g, ':n')
     .replace(/[^A-Za-z0-9_.:#/-]/g, '_')
     .slice(0, 60);
