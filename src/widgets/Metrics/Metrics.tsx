@@ -1,0 +1,66 @@
+'use client';
+
+import { Button, Typography } from '@mui/material';
+
+import { PublisherCapability } from '@/gql/graphql';
+import { usePublisherStateMachine } from '@/src/entities/publisher';
+import usePublisherServiceConfiguration from '@/src/entities/publisher/api/hooks/usePublisherServiceConfiguration';
+import { NAMESPACES } from '@/src/shared/i18n/model/i18n.types';
+import { ContentSection, Skeleton, TranslatedContent } from '@/src/shared/ui';
+
+import MetricsPreview from './MetricsPreview';
+
+export const PRICING_URL = 'https://thoth.pub/pricing';
+export const CONTACT_EMAIL = 'info@thoth.pub';
+
+// The package is never inspected here: the backend's effective capabilities
+// decide whether this publisher has metrics. A failed read shows the neutral
+// "not available" message rather than an upsell a subscriber might wrongly see.
+const Metrics = () => {
+  const { activePublisher } = usePublisherStateMachine();
+  const { serviceConfiguration, isLoading, error } = usePublisherServiceConfiguration(activePublisher?.id ?? '');
+
+  const hasMetrics = serviceConfiguration?.effectiveCapabilities.includes(PublisherCapability.MetricsDashboard);
+
+  return (
+    <>
+      <ContentSection>
+        <Typography component="h1" variant="h1" className="pl-4">
+          <TranslatedContent content="title" namespace={NAMESPACES.enum.metrics} />
+        </Typography>
+      </ContentSection>
+      <ContentSection>
+        {isLoading ? (
+          <Skeleton variant="rounded" height={160} />
+        ) : hasMetrics || error || !serviceConfiguration ? (
+          <Typography className="pl-4">
+            <TranslatedContent content="unavailable" namespace={NAMESPACES.enum.metrics} />
+          </Typography>
+        ) : (
+          <div className="relative overflow-hidden rounded-md border border-gray-300">
+            <MetricsPreview />
+            <div className="absolute inset-0 flex items-center justify-center p-4">
+              <div className="flex max-w-sm flex-col items-start gap-3 rounded-md border border-gray-300 bg-white p-5 shadow-lg">
+                <Typography component="h2" variant="h2">
+                  <TranslatedContent content="upsellTitle" namespace={NAMESPACES.enum.metrics} />
+                </Typography>
+                <Typography>
+                  <TranslatedContent content="upsellBody" namespace={NAMESPACES.enum.metrics} />
+                </Typography>
+                <Button variant="contained" href={PRICING_URL} target="_blank" rel="noopener noreferrer">
+                  <TranslatedContent content="plans" namespace={NAMESPACES.enum.metrics} />
+                </Button>
+                <Typography variant="body2">
+                  <TranslatedContent content="contact" namespace={NAMESPACES.enum.metrics} />{' '}
+                  <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                </Typography>
+              </div>
+            </div>
+          </div>
+        )}
+      </ContentSection>
+    </>
+  );
+};
+
+export default Metrics;

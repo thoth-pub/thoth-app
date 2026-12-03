@@ -24,7 +24,7 @@ import PublisherOperatingContext from '../../publisher/ui/PublisherOperatingCont
 type NavigationGroupProps = {
   label: string;
   hasVisibleHeading?: boolean;
-  pages: { name: string; href: string; icon: SvgIconComponent }[];
+  pages: { name: string; href: string; icon: SvgIconComponent; isNew?: boolean }[];
   isExpanded: boolean;
   children?: ReactNode;
 };
@@ -57,7 +57,7 @@ const NavigationGroup = ({ label, hasVisibleHeading = true, pages, isExpanded, c
 
     <nav aria-label={label}>
       <ul className="flex flex-col rounded-(--border-nav-radius) border border-(--color-nav-border)">
-        {pages.map(({ name, href, icon: Icon }) => (
+        {pages.map(({ name, href, icon: Icon, isNew }) => (
           <li key={href} className={`py-2 duration-300 hover:bg-(--color-hover) ${isExpanded ? 'px-4' : 'px-1.5'}`}>
             <Link href={href} className="flex shrink-0 items-center gap-2">
               <Icon color="primary" className={`${!isExpanded && 'm-auto'}`} />
@@ -68,6 +68,16 @@ const NavigationGroup = ({ label, hasVisibleHeading = true, pages, isExpanded, c
                   className="capitalize opacity-100 transition-opacity duration-300"
                 >
                   <TranslatedContent content={name} namespace={NAMESPACES.enum.navigation} />
+                </Typography>
+              )}
+              {isExpanded && isNew && (
+                <Typography
+                  color="primary"
+                  component="span"
+                  variant="caption"
+                  className="rounded-full border border-current px-1.5 font-semibold tracking-wide uppercase"
+                >
+                  <TranslatedContent content="new" namespace={NAMESPACES.enum.navigation} />
                 </Typography>
               )}
             </Link>

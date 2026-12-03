@@ -24,6 +24,7 @@ export const NAMESPACES = z.enum([
   'common',
   'dashboard',
   'navigation',
+  'metrics',
   'work',
   'profile',
   'forms',
