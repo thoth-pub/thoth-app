@@ -14,7 +14,7 @@
   "topPackageContact": "or contact us at",
   "oasis": {
     "label": "Free package",
-    "description": "A free, self-service foundation for open access publishers: metadata management, platform integrations and industry-standard exports in one place.",
+    "description": "A free, self-service foundation for open access publishers: metadata management, platform integrations, and industry-standard exports in one place.",
     "features": [
       "Metadata management for books and chapters",
       "Integrates with OMP and other publishing workflows",
@@ -24,7 +24,7 @@
   },
   "obelisk": {
     "label": "Distribution package",
-    "description": "Built on Oasis. Adds automated distribution, DOI registration support, file hosting and archiving to extend the reach of your catalogue.",
+    "description": "Built on Oasis. Adds automated distribution, DOI registration support, file hosting, and archiving to extend the reach of your catalogue.",
     "inherits": "Everything in Oasis",
     "features": [
       "File hosting via global CDN under your own domain",
@@ -36,7 +36,7 @@
   },
   "sphinx": {
     "label": "Insights package",
-    "description": "Built on Obelisk. A unified, privacy-respecting view of how your open access titles are discovered, accessed and used across platforms.",
+    "description": "Built on Obelisk. A unified, privacy-respecting view of how your open access titles are discovered, accessed, and used across platforms.",
     "inherits": "Everything in Oasis and Obelisk",
     "features": [
       "Normalised usage data collected from the platforms you distribute to",
@@ -48,8 +48,8 @@
   },
   "pyramid": {
     "label": "All-in-one package",
-    "description": "Thoth's all-in-one package: metadata, dissemination, usage insights and a high-performance website and catalogue, all from a single source of truth.",
-    "inherits": "Everything in Oasis, Obelisk and Sphinx",
+    "description": "Thoth's all-in-one package: metadata, dissemination, usage insights, and a high-performance website and catalogue, all from a single source of truth.",
+    "inherits": "Everything in Oasis, Obelisk, and Sphinx",
     "features": [
       "Website and catalogue generated directly from your Thoth metadata",
       "Publisher-owned website and catalogue under your own domain",

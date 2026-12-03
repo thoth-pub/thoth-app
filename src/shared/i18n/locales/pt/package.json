@@ -48,10 +48,10 @@
   },
   "pyramid": {
     "label": "Pacote tudo-em-um",
-    "description": "O pacote tudo-em-um da Thoth: metadados, disseminação, análise de utilização e um site com catálogo de alto desempenho, tudo a partir de uma única fonte de dados.",
+    "description": "O pacote tudo-em-um do Thoth: metadados, disseminação, análise de utilização e um site com catálogo de alto desempenho, tudo a partir de uma única fonte de dados.",
     "inherits": "Tudo do Oasis, do Obelisk e do Sphinx",
     "features": [
-      "Site e catálogo gerados diretamente a partir dos seus metadados da Thoth",
+      "Site e catálogo gerados diretamente a partir dos seus metadados do Thoth",
       "Site e catálogo da própria editora, no seu próprio domínio",
       "Alojamento rápido e resiliente, que acompanha o tráfego e evita lentidão no site",
       "Comércio eletrónico integrado para vender edições impressas e digitais",

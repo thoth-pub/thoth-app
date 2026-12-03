@@ -52,14 +52,15 @@ const loaded = (subscriptionPackage: unknown) => ({
   error: null,
 });
 
-const renderPackage = (props: { isCompact?: boolean } = {}) =>
-  render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <PublisherPackage {...props} />
-      </ThemeProvider>
-    </I18nextProvider>,
-  );
+const tree = (props: { isCompact?: boolean } = {}) => (
+  <I18nextProvider i18n={i18n}>
+    <ThemeProvider theme={theme}>
+      <PublisherPackage {...props} />
+    </ThemeProvider>
+  </I18nextProvider>
+);
+
+const renderPackage = (props: { isCompact?: boolean } = {}) => render(tree(props));
 
 const getControl = (name: string) => screen.getByRole('button', { name });
 
@@ -228,6 +229,95 @@ describe('PublisherPackage', () => {
 
       expect(secondOpening.getByRole('button', { name: /^Thoth Obelisk/ })).toHaveAttribute('aria-expanded', 'true');
       expect(secondOpening.getByRole('button', { name: /^Thoth Sphinx/ })).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
+  // The panel opens on a click and at no other time. The control leaves the
+  // menu whenever the package is not known, for example when a refetch in the
+  // background fails, and the panel must not come back with it.
+  describe('while the panel is open', () => {
+    it.each([
+      [
+        'a failed read',
+        {
+          serviceConfiguration: { subscriptionPackage: ThothPackage.Oasis },
+          isLoading: false,
+          error: new Error('boom'),
+        },
+      ],
+      ['a package this build does not know', loaded('PLATINUM')],
+      ['a configuration that loads again', { serviceConfiguration: undefined, isLoading: true, error: null }],
+    ])('keeps the panel closed when the package is known again after %s', async (_case, interruption) => {
+      const user = userEvent.setup();
+      const { rerender } = renderPackage();
+
+      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await screen.findByRole('dialog');
+
+      configMock.mockReturnValue(interruption);
+      rerender(tree());
+
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      configMock.mockReturnValue(loaded(ThothPackage.Oasis));
+      rerender(tree());
+
+      const control = getControl("Thoth Oasis, Free package. See what's included");
+
+      expect(control).toHaveAttribute('aria-expanded', 'false');
+      expect(control).toHaveAttribute('data-package-panel', 'closed');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      // The one click is all that was reported.
+      expect(trackEventMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the panel when the active publisher changes', async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderPackage();
+
+      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await screen.findByRole('dialog');
+
+      // Another publisher on the same package.
+      activePublisherMock.mockReturnValue({ id: 'publisher-2', name: 'Another Press' });
+      rerender(tree());
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(getControl("Thoth Oasis, Free package. See what's included")).toHaveAttribute('aria-expanded', 'false');
+      expect(configMock).toHaveBeenLastCalledWith('publisher-2');
+    });
+
+    it('closes the panel when the publisher moves to another package', async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderPackage();
+
+      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await screen.findByRole('dialog', { name: 'Your package: Thoth Oasis' });
+
+      configMock.mockReturnValue(loaded(ThothPackage.Sphinx));
+      rerender(tree());
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(getControl("Thoth Sphinx, Insights package. See what's included")).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+    });
+
+    it('leaves an open panel alone when the same answer arrives again', async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderPackage();
+
+      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+
+      const dialog = await screen.findByRole('dialog');
+
+      // A refetch that returns the same package, as on every window focus.
+      configMock.mockReturnValue(loaded(ThothPackage.Oasis));
+      rerender(tree());
+
+      expect(screen.getByRole('dialog')).toBe(dialog);
     });
   });
 

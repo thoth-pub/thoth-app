@@ -133,7 +133,7 @@ describe('PublisherPackagePanel', () => {
       [
         ThothPackage.Pyramid,
         'All-in-one package',
-        ['Everything in Oasis, Obelisk and Sphinx', ...packageEn.pyramid.features],
+        ['Everything in Oasis, Obelisk, and Sphinx', ...packageEn.pyramid.features],
       ],
     ] as const)('lists what %s includes, starting from what it builds on', async (code, label, included) => {
       const panel = await openPanel(code);
@@ -155,6 +155,20 @@ describe('PublisherPackagePanel', () => {
 
       expect(panel.getByRole('heading', { level: 2, name: 'Go further' })).toBeInTheDocument();
       expect(higherPackageNames(panel)).toEqual(higher);
+    });
+
+    // Each package's name is written beside its icon, so the icon adds nothing
+    // to the name of the control it sits in.
+    it('treats the icons of the higher packages as decoration', async () => {
+      const panel = await openPanel(ThothPackage.Oasis);
+
+      const disclosures = panel.getAllByRole('button', { name: /^Thoth / });
+
+      expect(disclosures).toHaveLength(3);
+
+      for (const disclosure of disclosures) {
+        expect(disclosure.querySelector('img')).toHaveAttribute('alt', '');
+      }
     });
 
     it.each([

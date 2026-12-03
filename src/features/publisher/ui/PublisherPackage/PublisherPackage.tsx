@@ -11,51 +11,24 @@ import { trackEvent } from '@/src/shared/analytics';
 import useTypedTranslation from '@/src/shared/hooks/useTypedTranslation';
 import { NAMESPACES } from '@/src/shared/i18n/model/i18n.types';
 
-import { getPackageInfo } from './packages';
+import { getPackageInfo, type PackageInfo } from './packages';
 import PublisherPackagePanel, { PACKAGE_EVENT_CATEGORY } from './PublisherPackagePanel';
 
-type PublisherPackageProps = {
-  /** The collapsed menu shows the package as its icon alone. */
-  isCompact?: boolean;
+type PackageControlProps = {
+  info: PackageInfo;
+  isCompact: boolean;
 };
 
-// APP-PKG-MENU-01 (thoth-app#346): the active publisher's Thoth package in the
-// application menu.
+// The menu control for a package that is known, and the panel it opens.
 //
-// Expanded, it is the tinted band on top of the account box; collapsed, the
-// package icon alone. Either one opens the package panel.
-//
-// Display only. The package is read from the publisher's service configuration
-// and shown: nothing here derives a capability from it or gates anything, and
-// the backend remains the authorization boundary. The same code path serves an
-// ordinary publisher user and Thoth staff working in a publisher, because both
-// have an active publisher.
-//
-// A failed read never shows a package. While the configuration loads, a
-// placeholder holds the place; if the read fails, returns nothing, or returns a
-// package this build does not know, nothing is rendered at all.
-const PublisherPackage = ({ isCompact = false }: PublisherPackageProps) => {
-  const { activePublisher } = usePublisherStateMachine();
-  const publisherId = activePublisher?.id ?? '';
-
-  const { serviceConfiguration, isLoading, error } = usePublisherServiceConfiguration(publisherId);
+// Whether the panel is open is this component's own state, and
+// `PublisherPackage` renders it only while a package is known. When the control
+// leaves the menu, that state goes with it, so the panel opens on a click and
+// at no other time.
+const PackageControl = ({ info, isCompact }: PackageControlProps) => {
   const { t } = useTypedTranslation({ namespace: NAMESPACES.enum.package });
 
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-
-  if (!activePublisher) return null;
-
-  if (isLoading) {
-    return isCompact ? (
-      <Skeleton variant="rounded" width={40} height={40} className="shrink-0" />
-    ) : (
-      <Skeleton variant="rectangular" height={52} className="rounded-t-[calc(var(--border-nav-radius)-1px)]" />
-    );
-  }
-
-  const info = error ? undefined : getPackageInfo(serviceConfiguration?.subscriptionPackage);
-
-  if (!info) return null;
 
   const label = t(`${info.key}.label`);
   const hint = t('seeWhatsIncluded');
@@ -135,6 +108,51 @@ const PublisherPackage = ({ isCompact = false }: PublisherPackageProps) => {
       <PublisherPackagePanel info={info} anchorEl={anchorEl} onClose={() => setAnchorEl(null)} />
     </>
   );
+};
+
+type PublisherPackageProps = {
+  /** The collapsed menu shows the package as its icon alone. */
+  isCompact?: boolean;
+};
+
+// APP-PKG-MENU-01 (thoth-app#346): the active publisher's Thoth package in the
+// application menu.
+//
+// Expanded, it is the tinted band on top of the account box; collapsed, the
+// package icon alone. Either one opens the package panel.
+//
+// Display only. The package is read from the publisher's service configuration
+// and shown: nothing here derives a capability from it or gates anything, and
+// the backend remains the authorization boundary. The same code path serves an
+// ordinary publisher user and Thoth staff working in a publisher, because both
+// have an active publisher.
+//
+// A failed read never shows a package. While the configuration loads, a
+// placeholder holds the place; if the read fails, returns nothing, or returns a
+// package this build does not know, nothing is rendered at all.
+const PublisherPackage = ({ isCompact = false }: PublisherPackageProps) => {
+  const { activePublisher } = usePublisherStateMachine();
+  const publisherId = activePublisher?.id ?? '';
+
+  const { serviceConfiguration, isLoading, error } = usePublisherServiceConfiguration(publisherId);
+
+  if (!activePublisher) return null;
+
+  if (isLoading) {
+    return isCompact ? (
+      <Skeleton variant="rounded" width={40} height={40} className="shrink-0" />
+    ) : (
+      <Skeleton variant="rectangular" height={52} className="rounded-t-[calc(var(--border-nav-radius)-1px)]" />
+    );
+  }
+
+  const info = error ? undefined : getPackageInfo(serviceConfiguration?.subscriptionPackage);
+
+  if (!info) return null;
+
+  // Keyed, so a panel that is open closes when the publisher or its package
+  // changes instead of carrying on with another package's content.
+  return <PackageControl key={`${publisherId}:${info.key}`} info={info} isCompact={isCompact} />;
 };
 
 export default PublisherPackage;

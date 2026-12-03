@@ -281,8 +281,10 @@ type PublisherPackagePanelProps = {
 // APP-PKG-MENU-01 (thoth-app#346): the panel that explains the publisher's
 // package and what each higher package adds.
 //
-// It is general package information, the same text as the package cards on
-// thoth.pub, and not a statement of this publisher's own settings. It shows no
+// It is general package information and not a statement of this publisher's
+// own settings. The labels and the feature lists were taken from the package
+// cards on thoth.pub, and the descriptions are shorter versions of theirs; a
+// change to the website does not reach the app by itself. The panel shows no
 // prices and nothing as locked, and it gates nothing: what a user can do is
 // decided by the Thoth API.
 //

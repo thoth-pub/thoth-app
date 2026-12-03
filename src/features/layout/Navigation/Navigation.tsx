@@ -48,8 +48,10 @@ type NavigationGroupProps = {
 // nothing about which pages exist or who may reach them.
 //
 // APP-PKG-MENU-01 makes the group the one part of the shell that gives way on a
-// short window: the list of destinations scrolls inside its own border, so the
-// logo above it and the account area below it are never cut off.
+// short window: the list of destinations scrolls inside its own border, while
+// the logo above it and the account area below it keep their height. The list
+// has no minimum height. On a window too short for the fixed parts alone it
+// shrinks to nothing, and below that the bottom of the menu is cut off.
 const NavigationGroup = ({ label, hasVisibleHeading = true, pages, isExpanded, children }: NavigationGroupProps) => (
   <div className="flex min-h-0 flex-col gap-3">
     {isExpanded && hasVisibleHeading && (

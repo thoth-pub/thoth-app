@@ -519,6 +519,8 @@ describe('Navigation', () => {
       expect(destinations.parentElement).toHaveClass('min-h-0');
       expect(accountBox).toHaveClass('shrink-0');
       expect(screen.getByTestId('sign-out').parentElement).toHaveClass('shrink-0');
+      // The logo row above the list keeps its height too.
+      expect(screen.getByRole('link', { name: /Thoth Open Metadata logo/i }).parentElement).toHaveClass('shrink-0');
     });
   });
 });
