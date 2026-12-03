@@ -37,7 +37,7 @@ const Metrics = () => {
             <TranslatedContent content="unavailable" namespace={NAMESPACES.enum.metrics} />
           </Typography>
         ) : (
-          <div className="relative overflow-hidden rounded-md border border-gray-300">
+          <div className="relative min-h-[28rem] overflow-hidden rounded-md border border-gray-300">
             <MetricsPreview />
             <div className="absolute inset-0 flex items-center justify-center p-4">
               <div className="flex max-w-sm flex-col items-start gap-3 rounded-md border border-gray-300 bg-white p-5 shadow-lg">

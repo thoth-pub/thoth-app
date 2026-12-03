@@ -6,7 +6,7 @@ import { PublisherCapability } from '@/gql/graphql';
 const configMock = vi.fn();
 
 vi.mock('@/src/entities/publisher', () => ({
-  usePublisherStateMachine: () => ({ activePublisher: { id: 'publisher-1' } }),
+  usePublisherStateMachine: vi.fn(() => ({ activePublisher: { id: 'publisher-1' } })),
 }));
 vi.mock('@/src/entities/publisher/api/hooks/usePublisherServiceConfiguration', () => ({
   default: () => configMock(),
