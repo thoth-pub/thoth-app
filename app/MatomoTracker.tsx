@@ -12,7 +12,10 @@ import {
   matomoConfig,
   resetUserId,
   setPublisher,
+  setRelease,
+  setRole,
   setUserId,
+  trackEvent,
   trackPageView,
 } from '@/src/shared/analytics/matomo';
 import { matomoScript } from '@/src/shared/analytics/matomoScript';
@@ -41,6 +44,13 @@ const MatomoPageViews = () => {
   const userId = status === 'authenticated' ? (settledUser?.id ?? '') : '';
   const publisherName = userId === '' ? null : (activePublisher?.name ?? null);
 
+  // The role the user works in: a superuser, a publisher admin of the active publisher, or an editor.
+  let role: string | null = null;
+
+  if (userId !== '' && activePublisher) {
+    role = settledUser?.isSuperuser ? 'superuser' : activePublisher?.publisherAdmin ? 'publisher_admin' : 'editor';
+  }
+
   useEffect(() => {
     if (userId !== '') {
       setUserId(userId);
@@ -54,6 +64,38 @@ const MatomoPageViews = () => {
   useEffect(() => {
     setPublisher(publisherName);
   }, [publisherName]);
+
+  useEffect(() => {
+    setRole(role);
+  }, [role]);
+
+  useEffect(() => {
+    setRelease();
+  }, []);
+
+  // Uncaught browser errors and unhandled promise rejections, by error class only (never the message, which can quote
+  // input), at most ten per page load so a loop cannot flood the reports.
+  useEffect(() => {
+    let reported = 0;
+
+    const report = (action: string, name: unknown) => {
+      if (reported >= 10) return;
+
+      reported += 1;
+      trackEvent('Error', action, typeof name === 'string' && /^[A-Za-z0-9_]{1,40}$/.test(name) ? name : 'Error');
+    };
+
+    const onError = (event: ErrorEvent) => report('js_error', event.error?.name);
+    const onRejection = (event: PromiseRejectionEvent) => report('unhandled_rejection', event.reason?.name);
+
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+    };
+  }, []);
 
   useEffect(() => {
     if (!ready) return;

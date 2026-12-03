@@ -188,6 +188,8 @@ export const useBulkImportExecution = () => {
     // An ONIX plan is counted in execution units, a CSV plan in top-level works (thoth-app#187).
     const total = plan.onix === undefined ? plan.works.length : (plan.execution?.units.length ?? 0);
 
+    const startedAt = Date.now();
+
     dispatch({ type: 'start', source, total });
     trackEvent('Import', 'start', source.type, total);
 
@@ -206,6 +208,7 @@ export const useBulkImportExecution = () => {
       await bulkCreateWorks(plan, observer, isStatusEditable);
       dispatch({ type: 'succeed', occurredAt: new Date().toISOString() });
       trackEvent('Import', 'succeeded', source.type, total);
+      trackEvent('Import', 'duration_seconds', 'succeeded', Math.round((Date.now() - startedAt) / 1000));
     } catch (error) {
       // The rejection is handled here, so it never surfaces as an unhandled rejection; the
       // failure state is what the user sees, the toast from useBulkCreateWorks is supplementary.
@@ -226,6 +229,7 @@ export const useBulkImportExecution = () => {
 
       const failure = toFailure(error, plan, total);
       trackEvent('Import', 'failed', source.type, failure.completed);
+      trackEvent('Import', 'duration_seconds', 'failed', Math.round((Date.now() - startedAt) / 1000));
       dispatch({ type: 'fail', failure, occurredAt: new Date().toISOString() });
     }
   };

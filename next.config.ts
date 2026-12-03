@@ -10,6 +10,8 @@ const matomoHost = (process.env.NEXT_PUBLIC_MATOMO_URL ?? '')
 const matomoOrigin = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i.test(matomoHost) ? `https://${matomoHost}` : '';
 
 const nextConfig: NextConfig = {
+  // The short commit SHA of the build (thoth-app#339), reported as the Matomo "Release" dimension.
+  env: { NEXT_PUBLIC_APP_RELEASE: (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7) },
   /* config options here */
   reactStrictMode: false,
   experimental: {

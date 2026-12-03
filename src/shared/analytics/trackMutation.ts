@@ -36,6 +36,22 @@ export const getErrorClass = (error: unknown): string => {
   return 'network';
 };
 
+/** A request slower than this is reported, as a duration and nothing else. */
+export const SLOW_REQUEST_MS = 3000;
+
+/** Reports a GraphQL request (query or mutation) that took `SLOW_REQUEST_MS` or longer: operation name and duration. */
+export const trackRequestDuration = (document: unknown, startedAt: number) => {
+  try {
+    const duration = Math.round(Date.now() - startedAt);
+
+    if (duration >= SLOW_REQUEST_MS) {
+      trackEvent('Performance', 'slow_request', getOperationName(document), duration);
+    }
+  } catch {
+    // Ignored.
+  }
+};
+
 /**
  * Reports one GraphQL mutation: category `Mutation`, action the operation name (`CreateWork`, `DeleteSeries`, ...),
  * name `success` or `error:<class>`. Variables and responses are never read.
