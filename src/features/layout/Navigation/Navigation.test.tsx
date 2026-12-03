@@ -522,5 +522,30 @@ describe('Navigation', () => {
       // The logo row above the list keeps its height too.
       expect(screen.getByRole('link', { name: /Thoth Open Metadata logo/i }).parentElement).toHaveClass('shrink-0');
     });
+
+    // A list that scrolls has to say so, or its last destinations are simply
+    // missing. jsdom draws no scrollbar, so this is pinned on the list's classes.
+    it('gives the destination list a thin scrollbar in the expanded menu', () => {
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const list = within(screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP })).getByRole('list');
+
+      expect(list).toHaveClass('[scrollbar-width:thin]', '[scrollbar-color:var(--color-nav-border)_transparent]');
+      expect(list).not.toHaveClass('scrollbar-hidden');
+    });
+
+    it('keeps the scrollbar hidden in the collapsed menu, which is too narrow for one', () => {
+      collapse();
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const list = within(screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP })).getByRole('list');
+
+      expect(list).toHaveClass('scrollbar-hidden');
+      expect(list).not.toHaveClass('[scrollbar-width:thin]');
+    });
   });
 });

@@ -52,6 +52,14 @@ type NavigationGroupProps = {
 // the logo above it and the account area below it keep their height. The list
 // has no minimum height. On a window too short for the fixed parts alone it
 // shrinks to nothing, and below that the bottom of the menu is cut off.
+//
+// A list that scrolls says so in the expanded menu, with a thin scrollbar in
+// the colour of its border. The browser draws it only while the list is taller
+// than its place. The collapsed menu is too narrow for a scrollbar and keeps
+// the app's hidden one.
+const EXPANDED_LIST_SCROLLBAR = '[scrollbar-color:var(--color-nav-border)_transparent] [scrollbar-width:thin]';
+const COLLAPSED_LIST_SCROLLBAR = 'scrollbar-hidden';
+
 const NavigationGroup = ({ label, hasVisibleHeading = true, pages, isExpanded, children }: NavigationGroupProps) => (
   <div className="flex min-h-0 flex-col gap-3">
     {isExpanded && hasVisibleHeading && (
@@ -63,7 +71,9 @@ const NavigationGroup = ({ label, hasVisibleHeading = true, pages, isExpanded, c
     {children}
 
     <nav aria-label={label} className="flex min-h-0 flex-col">
-      <ul className="scrollbar-hidden flex min-h-0 flex-col overflow-y-auto rounded-(--border-nav-radius) border border-(--color-nav-border)">
+      <ul
+        className={`flex min-h-0 flex-col overflow-y-auto rounded-(--border-nav-radius) border border-(--color-nav-border) ${isExpanded ? EXPANDED_LIST_SCROLLBAR : COLLAPSED_LIST_SCROLLBAR}`}
+      >
         {pages.map(({ name, href, icon: Icon, isNew }) => (
           <li key={href} className={`py-2 duration-300 hover:bg-(--color-hover) ${isExpanded ? 'px-4' : 'px-1.5'}`}>
             <Link href={href} className="flex shrink-0 items-center gap-2">
