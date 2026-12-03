@@ -1,0 +1,13 @@
+{
+  "title": "Metrics",
+  "unavailable": "Your metrics dashboard isn't available yet.",
+  "upsellTitle": "Metrics for your books and chapters",
+  "upsellBody": "See downloads and readership by country, across every platform Thoth distributes to, in one dashboard for your press. Metrics are included in Thoth Sphinx and Thoth Pyramid.",
+  "plans": "See Sphinx and Pyramid plans",
+  "contact": "Ready to upgrade? Contact us at",
+  "previewDownloads": "Downloads",
+  "previewCountries": "Countries",
+  "previewPlatforms": "Platforms",
+  "dashboardBody": "Usage of your books and chapters across platforms, kept up to date by Thoth.",
+  "openDashboard": "Open your metrics dashboard (opens in a new tab)"
+}

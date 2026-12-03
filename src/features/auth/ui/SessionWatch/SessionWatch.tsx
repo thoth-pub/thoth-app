@@ -6,6 +6,7 @@ import { SessionContext } from 'next-auth/react';
 import { use, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { trackEvent } from '@/src/shared/analytics';
 import { subscribeToUnauthenticated } from '@/src/shared/api/graphqlService';
 import { ROUTES } from '@/src/shared/constants';
 import { Button, TranslatedContent, Typography } from '@/src/shared/ui';
@@ -37,7 +38,7 @@ export const RETURN_TO_PARAM = 'returnTo';
  * return target may lead. The matcher must stay a literal for Next.js to analyse
  * it, so it cannot import this list; the test pins the two together.
  */
-export const WORKSPACE_ROUTES = ['/dashboard', '/publisher', '/series', '/sets', '/works/:path*'] as const;
+export const WORKSPACE_ROUTES = ['/dashboard', '/metrics', '/publisher', '/series', '/sets', '/works/:path*'] as const;
 
 /** Every route the proxy gates: the landing, the Admin namespace and the publisher workspace. */
 const GATED_ROUTES = [ROUTES.ROOT, `${ROUTES.ADMIN}/:path*`, ...WORKSPACE_ROUTES] as const;
@@ -253,6 +254,7 @@ const SessionWatch = () => {
     if (hasRedirected.current || !isGatedPath(pathname)) return;
 
     hasRedirected.current = true;
+    trackEvent('Auth', 'session_expired');
     router.replace(buildSignInPath(pathname));
   });
 

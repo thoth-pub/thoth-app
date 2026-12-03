@@ -14,6 +14,8 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** An exact signed integer serialized as a canonical base-10 string, for example "-42" or "18446744073709551614". It is never a JSON number, never rounded and never truncated */
+  BigInt: { input: any; output: any; }
   /**
    * Date in the proleptic Gregorian calendar (without time zone).
    *
@@ -39,6 +41,12 @@ export type Scalars = {
   /** RFC 3339 combined date and time in UTC time zone (e.g. "1999-12-31T23:59:00Z") */
   Timestamp: { input: any; output: any; }
   Uuid: { input: any; output: any; }
+};
+
+/** Which resumable monthly rebuild run to abandon */
+export type AbandonMetricRollupMonthRebuildInput = {
+  /** The run to abandon */
+  runId: Scalars['Uuid']['input'];
 };
 
 /** An abstract associated with a work. */
@@ -140,6 +148,14 @@ export type AdditionalResourceOrderBy = {
   field: AdditionalResourceField;
 };
 
+/** Which resumable monthly rebuild run to advance by one step or page */
+export type AdvanceMetricRollupMonthRebuildInput = {
+  /** The run's stepCount the caller last saw, as a decimal string holding a non-negative 64-bit integer. The advance commits a step or page only while the run still has exactly this count, so a retry after a lost response is safe */
+  expectedStepCount: Scalars['String']['input'];
+  /** The run to advance */
+  runId: Scalars['Uuid']['input'];
+};
+
 /** An association between a person and an institution for a specific contribution. */
 export type Affiliation = {
   __typename?: 'Affiliation';
@@ -178,6 +194,568 @@ export enum AffiliationField {
 export type AffiliationOrderBy = {
   direction: Direction;
   field: AffiliationField;
+};
+
+/** What an async job attempt was opened for */
+export enum AsyncAttemptPurpose {
+  /** An executor ran the job */
+  Execution = 'EXECUTION',
+  /** An executor reconciled the job */
+  Reconciliation = 'RECONCILIATION',
+  /** Staff resolved the job's reconciliation */
+  StaffReconciliation = 'STAFF_RECONCILIATION'
+}
+
+/** How an async job attempt closed */
+export enum AsyncAttemptResult {
+  /** Staff stopped the attempt */
+  Cancelled = 'CANCELLED',
+  /** The attempt ended without proof of whether its effect holds */
+  Indeterminate = 'INDETERMINATE',
+  /** The claim's lease expired */
+  LeaseExpired = 'LEASE_EXPIRED',
+  /** The attempt failed permanently */
+  PermanentFailure = 'PERMANENT_FAILURE',
+  /** The executor yielded the claim before any effect started */
+  Released = 'RELEASED',
+  /** The attempt failed before its effect started and the job may be retried */
+  RetryableFailure = 'RETRYABLE_FAILURE',
+  /** The reconciler could not establish the outcome yet */
+  StillRequired = 'STILL_REQUIRED',
+  /** The attempt finished the job successfully */
+  Succeeded = 'SUCCEEDED',
+  /** The attempt checkpointed the job and yielded */
+  Waiting = 'WAITING'
+}
+
+/** Which operator command a command record is */
+export enum AsyncControlCommandKind {
+  /** cancelAsyncJob */
+  CancelJob = 'CANCEL_JOB',
+  /** redactAsyncJobDiagnostics */
+  RedactJobDiagnostics = 'REDACT_JOB_DIAGNOSTICS',
+  /** resolveAsyncJobReconciliationAsStaff */
+  ResolveReconciliation = 'RESOLVE_RECONCILIATION',
+  /** retryAsyncJob */
+  RetryJob = 'RETRY_JOB'
+}
+
+/** The recorded decision of an operator command */
+export enum AsyncControlCommandOutcome {
+  /** The command was applied */
+  Applied = 'APPLIED',
+  /** The command was refused and changed no job. The refusal is recorded */
+  Refused = 'REFUSED'
+}
+
+/** How far an async job's external effect has progressed. It only advances */
+export enum AsyncEffectPhase {
+  /** The provider acknowledged the external effect */
+  EffectConfirmed = 'EFFECT_CONFIRMED',
+  /** The external effect has started */
+  EffectStarted = 'EFFECT_STARTED',
+  /** No external effect has started */
+  PreWrite = 'PRE_WRITE'
+}
+
+/** An async job and the policy snapshot it was created with. No claim token is ever returned here */
+export type AsyncJob = {
+  __typename?: 'AsyncJob';
+  /** ID of the job */
+  asyncJobId: Scalars['Uuid']['output'];
+  /** How many attempts the job has had */
+  attemptCount: Scalars['Int']['output'];
+  /** When the current attempt must end */
+  attemptRuntimeDeadline?: Maybe<Scalars['Timestamp']['output']>;
+  /** When the job may next be claimed */
+  availableAt: Scalars['Timestamp']['output'];
+  /** The base of the job's retry backoff, in seconds */
+  backoffBaseSeconds: Scalars['Int']['output'];
+  /** The cap of the job's retry backoff, in seconds */
+  backoffMaxSeconds: Scalars['Int']['output'];
+  /** What caused the job's creation, as its creator recorded it */
+  causationRef?: Maybe<Scalars['String']['output']>;
+  /** The job's checkpoint as a JSON string, if any */
+  checkpoint?: Maybe<Scalars['String']['output']>;
+  /** How many checkpoints the job has written */
+  checkpointVersion: Scalars['Int']['output'];
+  /** When the current claim was granted */
+  claimedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The name of the executor holding the current claim */
+  claimedBy?: Maybe<Scalars['String']['output']>;
+  /** The correlation ID its creator gave the job */
+  correlationId?: Maybe<Scalars['Uuid']['output']>;
+  /** When the job was created */
+  createdAt: Scalars['Timestamp']['output'];
+  /** Who created the job */
+  createdBy: Scalars['String']['output'];
+  /** Whether the job writes an external effect */
+  effectClass: AsyncJobEffectClass;
+  /** How far the job's external effect has progressed */
+  effectPhase: AsyncEffectPhase;
+  /** How many execution claims the job has received */
+  executionClaimCount: Scalars['Int']['output'];
+  /** The authenticated identity holding the current claim */
+  executorPrincipal?: Maybe<Scalars['String']['output']>;
+  /** When the job was first claimed */
+  firstClaimedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The key that makes the job's creation idempotent */
+  idempotencyKey: Scalars['String']['output'];
+  /** The job's kind */
+  kind: Scalars['String']['output'];
+  /** The outcome code of the job's latest transition that recorded one */
+  lastOutcomeCode?: Maybe<Scalars['String']['output']>;
+  /** When the current claim's lease expires */
+  leaseExpiresAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** Whether the job is original or a staff retry */
+  lineage: AsyncJobLineage;
+  /** How many execution claims the job may receive */
+  maxExecutionClaims: Scalars['Int']['output'];
+  /** How many reconciliation claims the job may receive */
+  maxReconciliationAttempts: Scalars['Int']['output'];
+  /** The job a staff retry was made from */
+  parentJobId?: Maybe<Scalars['Uuid']['output']>;
+  /** The payload as a JSON string */
+  payload: Scalars['String']['output'];
+  /** The payload's version */
+  payloadVersion: Scalars['Int']['output'];
+  /** How many failures the job has had before its effect started */
+  prewriteFailureCount: Scalars['Int']['output'];
+  /** The job's priority within its kind, from -100 to 100 */
+  priority: Scalars['Int']['output'];
+  /** The provider's reference for the job's effect, if any */
+  providerRef?: Maybe<Scalars['String']['output']>;
+  /** How many reconciliation claims the job has received */
+  reconciliationAttemptCount: Scalars['Int']['output'];
+  /** When the job's diagnostics were redacted */
+  redactedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** How many failures before the effect started the job may retry */
+  retryBudget: Scalars['Int']['output'];
+  /** How the job's applied evidence is ordered */
+  revisionMode: AsyncJobRevisionMode;
+  /** The source revision's fingerprint, for a REVISION_BOUND job */
+  sourceFingerprint?: Maybe<Scalars['String']['output']>;
+  /** The source revision's order, for a REVISION_BOUND job */
+  sourceOrder?: Maybe<Scalars['BigInt']['output']>;
+  /** The source revision's reference, for a REVISION_BOUND job */
+  sourceRef?: Maybe<Scalars['String']['output']>;
+  /** The job's lifecycle state */
+  status: AsyncJobStatus;
+  /** The job's target keys, ascending */
+  targetKeys: Array<Scalars['String']['output']>;
+  /** When the job reached a terminal state */
+  terminalAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** When the job last changed */
+  updatedAt: Scalars['Timestamp']['output'];
+  /** When the job's waiting ends, if it has waited */
+  waitingDeadline?: Maybe<Scalars['Timestamp']['output']>;
+};
+
+/** One recorded attempt of an async job. No claim token is ever returned here */
+export type AsyncJobAttempt = {
+  __typename?: 'AsyncJobAttempt';
+  /** ID of the attempt */
+  asyncJobAttemptId: Scalars['Uuid']['output'];
+  /** The attempt's job */
+  asyncJobId: Scalars['Uuid']['output'];
+  /** Ordinal of the attempt within its job */
+  attemptNumber: Scalars['Int']['output'];
+  /** The executor name, or the staff label for a staff attempt */
+  claimedBy: Scalars['String']['output'];
+  /** The operator command behind a staff attempt */
+  controlCommandId?: Maybe<Scalars['Uuid']['output']>;
+  /** When the attempt recorded the provider's acknowledgement */
+  effectConfirmedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** When the attempt started the effect */
+  effectStartedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The error code the executor reported */
+  errorCode?: Maybe<Scalars['String']['output']>;
+  /** The error detail the executor reported, until redacted */
+  errorDetail?: Maybe<Scalars['String']['output']>;
+  /** The evidence object the attempt closed with, as a JSON string, until redacted */
+  evidence?: Maybe<Scalars['String']['output']>;
+  /** The authenticated identity behind the attempt */
+  executorPrincipal: Scalars['String']['output'];
+  /** When the attempt closed; null while it is open */
+  finishedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The job's status after the attempt closed */
+  jobStatusAfter?: Maybe<AsyncJobStatus>;
+  /** When the attempt last renewed its lease */
+  lastHeartbeatAt: Scalars['Timestamp']['output'];
+  /** The attempt's outcome code */
+  outcomeCode?: Maybe<Scalars['String']['output']>;
+  /** The job's effect phase when the attempt opened */
+  phaseAtStart: AsyncEffectPhase;
+  /** The provider reference the attempt recorded, until redacted */
+  providerRef?: Maybe<Scalars['String']['output']>;
+  /** What the attempt was opened for */
+  purpose: AsyncAttemptPurpose;
+  /** When the attempt's diagnostics were redacted */
+  redactedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The operator command that redacted the attempt */
+  redactionCommandId?: Maybe<Scalars['Uuid']['output']>;
+  /** How the attempt closed */
+  result?: Maybe<AsyncAttemptResult>;
+  /** When the attempt opened */
+  startedAt: Scalars['Timestamp']['output'];
+};
+
+/** A ready job that waits because another job holds one of its targets */
+export type AsyncJobBlockedJob = {
+  __typename?: 'AsyncJobBlockedJob';
+  /** The waiting job */
+  asyncJobId: Scalars['Uuid']['output'];
+  /** The job holding the key */
+  holderJobId: Scalars['Uuid']['output'];
+  /** The holding job's kind */
+  holderKind: Scalars['String']['output'];
+  /** The held target key */
+  targetKey: Scalars['String']['output'];
+};
+
+/** A claimed job and the claim token its claim returned */
+export type AsyncJobClaimInput = {
+  /** The claimed job */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** The token the claim returned */
+  claimToken: Scalars['Uuid']['input'];
+};
+
+/** The jobs one claim granted */
+export type AsyncJobClaimResult = {
+  __typename?: 'AsyncJobClaimResult';
+  /** The claimed jobs, in claim order */
+  jobs: Array<ClaimedAsyncJob>;
+  /** Requested kinds this server does not know. None of their jobs was claimed */
+  skippedKinds: Array<Scalars['String']['output']>;
+};
+
+/** An operator command on one async job */
+export type AsyncJobCommandInput = {
+  /** The job */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** Why staff issue the command: audit text kept for the life of the record, non-blank and at most 1000 characters. Do not paste provider diagnostics or personal data into it */
+  reason: Scalars['String']['input'];
+  /** A new ID for each command attempt. A repeat with the same ID and inputs returns the stored outcome, REFUSED included, for ever, so a new attempt needs a new ID */
+  requestId: Scalars['Uuid']['input'];
+};
+
+/** The recorded decision of an operator command. A refusal is a recorded result, not an error */
+export type AsyncJobCommandResult = {
+  __typename?: 'AsyncJobCommandResult';
+  /** ID of the command record */
+  asyncControlCommandId: Scalars['Uuid']['output'];
+  /** Which command was recorded */
+  commandKind: AsyncControlCommandKind;
+  /** The command's job as it stands after the command */
+  job: AsyncJob;
+  /** Whether the command was applied or refused */
+  outcome: AsyncControlCommandOutcome;
+  /** The outcome code, which names the reason for a refusal */
+  outcomeCode: Scalars['String']['output'];
+  /** True when this is the stored decision of an earlier call with the same request ID and inputs */
+  replayed: Scalars['Boolean']['output'];
+  /** The new job an applied retry created */
+  resultJob?: Maybe<AsyncJob>;
+};
+
+/** What a completion reports about the job's effect */
+export enum AsyncJobCompletionOutcome {
+  /** A read-only job finished. Entries are key-only */
+  Completed = 'COMPLETED',
+  /** The effect was written at the provider. Entries carry the applied evidence */
+  EffectApplied = 'EFFECT_APPLIED',
+  /** Before any effect started, the provider was found to hold the job's state already. Entries carry the observed evidence */
+  NoOp = 'NO_OP',
+  /** Before any effect started, a newer revision was found applied to the job's target. Entries are key-only */
+  Superseded = 'SUPERSEDED'
+}
+
+/** One async job with its attempts and its status changes */
+export type AsyncJobDetail = {
+  __typename?: 'AsyncJobDetail';
+  /** The job's attempts, by attempt number */
+  attempts: Array<AsyncJobAttempt>;
+  /** The job */
+  job: AsyncJob;
+  /** The job's status changes, in order */
+  transitions: Array<AsyncJobTransition>;
+};
+
+/** Whether an async job kind writes an external effect */
+export enum AsyncJobEffectClass {
+  /** The kind writes an external effect */
+  Effectful = 'EFFECTFUL',
+  /** The kind writes no external effect */
+  ReadOnly = 'READ_ONLY'
+}
+
+/** One target's completion evidence. Which fields an entry carries depends on the outcome and the kind's revision mode */
+export type AsyncJobEvidenceEntryInput = {
+  /** The applied state's fingerprint, absent from key-only entries */
+  fingerprint?: InputMaybe<Scalars['String']['input']>;
+  /** The applied revision order, for REVISION_BOUND kinds only. It must be in the PostgreSQL bigint range */
+  order?: InputMaybe<Scalars['BigInt']['input']>;
+  /** The applied source reference, where the outcome lists one */
+  sourceRef?: InputMaybe<Scalars['String']['input']>;
+  /** The target key. The entries name every job target exactly once */
+  targetKey: Scalars['String']['input'];
+};
+
+/** When one executor last polled, claimed and renewed a lease for one kind */
+export type AsyncJobExecutorActivity = {
+  __typename?: 'AsyncJobExecutorActivity';
+  /** The executor name */
+  executorName: Scalars['String']['output'];
+  /** The authenticated identity behind the executor */
+  executorPrincipal: Scalars['String']['output'];
+  /** The kind */
+  kind: Scalars['String']['output'];
+  /** When the executor last claimed a job of the kind */
+  lastExecutionClaimAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** When the executor last asked to claim jobs of the kind */
+  lastExecutionPollAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** When the executor last asked to claim reconciliations of the kind */
+  lastReconciliationPollAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The latest lease renewal of the executor's open attempts of the kind */
+  latestOpenHeartbeatAt?: Maybe<Scalars['Timestamp']['output']>;
+};
+
+/** How an executor classifies a failure */
+export enum AsyncJobFailureClass {
+  /** A failure whose effect at the provider is unknown */
+  Indeterminate = 'INDETERMINATE',
+  /** A failure that must not be retried */
+  Permanent = 'PERMANENT',
+  /** A failure before the effect started that may be retried */
+  RetryablePreWrite = 'RETRYABLE_PRE_WRITE'
+}
+
+/** Filters of the async job list: a list matches any of its values, and filters combine with AND. An absent or empty filter matches every job */
+export type AsyncJobFilterInput = {
+  /** Only jobs with this correlation ID */
+  correlationId?: InputMaybe<Scalars['Uuid']['input']>;
+  /** Only jobs of these kinds */
+  kinds?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Only jobs in these statuses */
+  statuses?: InputMaybe<Array<AsyncJobStatus>>;
+  /** Only jobs with this target key */
+  targetKey?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The operational signals of one kind present in this server's registry or in the job table. Counts are exact and lists are bounded */
+export type AsyncJobKindSignals = {
+  __typename?: 'AsyncJobKindSignals';
+  /** The median duration of attempts finished in the last 24 hours, in seconds */
+  attemptDurationP50Seconds?: Maybe<Scalars['Float']['output']>;
+  /** The 95th percentile duration of attempts finished in the last 24 hours, in seconds */
+  attemptDurationP95Seconds?: Maybe<Scalars['Float']['output']>;
+  /** At most 100 of the blocked jobs, each with the key's holder */
+  blocked: Array<AsyncJobBlockedJob>;
+  /** Claimable jobs blocked by a target another job holds */
+  blockedCount: Scalars['BigInt']['output'];
+  /** Jobs cancelled in the last 24 hours */
+  cancelledLast24h: Scalars['BigInt']['output'];
+  /** Jobs that failed in the last 24 hours */
+  failedLast24h: Scalars['BigInt']['output'];
+  /** The kind */
+  kind: Scalars['String']['output'];
+  /** Whether this server's registry knows the kind */
+  known: Scalars['Boolean']['output'];
+  /** Unfinished jobs whose kind this server's registry does not know */
+  nonTerminalUnknownKindCount: Scalars['BigInt']['output'];
+  /** Unfinished jobs whose payload version this server cannot execute */
+  nonTerminalVersionNotExecutableCount: Scalars['BigInt']['output'];
+  /** How long the oldest claimable job has been claimable, in seconds */
+  oldestReadyAgeSeconds?: Maybe<Scalars['BigInt']['output']>;
+  /** When the oldest claimable job became claimable */
+  oldestReadyAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** How long the oldest job requiring reconciliation has required it, in seconds */
+  oldestReconciliationRequiredAgeSeconds?: Maybe<Scalars['BigInt']['output']>;
+  /** When the oldest current recovery failure first happened */
+  oldestRecoveryFailureAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The earliest waiting deadline of a waiting job */
+  oldestWaitingDeadline?: Maybe<Scalars['Timestamp']['output']>;
+  /** Jobs past their lease or waiting deadline for more than 10 minutes */
+  overdueCount: Scalars['BigInt']['output'];
+  /** Jobs claimable now */
+  readyCount: Scalars['BigInt']['output'];
+  /** Claimable jobs whose payload version no executor polled for in the last hour */
+  readyUnpolledCount: Scalars['BigInt']['output'];
+  /** Unclaimed jobs requiring reconciliation at their reconciliation cap (RECONCILIATION_EXHAUSTED), which only staff can resolve */
+  reconciliationExhaustedCount: Scalars['BigInt']['output'];
+  /** Jobs that require reconciliation */
+  reconciliationRequiredCount: Scalars['BigInt']['output'];
+  /** The error codes of the current recovery failures */
+  recoveryFailureCodes: Array<Scalars['String']['output']>;
+  /** Jobs whose last recovery failed */
+  recoveryFailureCount: Scalars['BigInt']['output'];
+  /** Targets last written by this kind with an accepted regression */
+  regressedTargetCount: Scalars['BigInt']['output'];
+  /** At most 100 of those targets, ascending by target key */
+  regressedTargets: Array<AsyncJobRegressedTarget>;
+  /** Jobs scheduled for another attempt */
+  retryScheduledCount: Scalars['BigInt']['output'];
+  /** Running jobs */
+  runningCount: Scalars['BigInt']['output'];
+  /** Running jobs past their lease */
+  runningPastLeaseCount: Scalars['BigInt']['output'];
+  /** Jobs that succeeded in the last 24 hours */
+  succeededLast24h: Scalars['BigInt']['output'];
+  /** Those jobs' payload versions */
+  unpolledVersions: Array<Scalars['Int']['output']>;
+  /** Waiting jobs */
+  waitingCount: Scalars['BigInt']['output'];
+};
+
+/** One kind and the payload versions the executor supports for it */
+export type AsyncJobKindVersionsInput = {
+  /** The kind code */
+  kind: Scalars['String']['input'];
+  /** The supported payload versions, at least one */
+  payloadVersions: Array<Scalars['Int']['input']>;
+};
+
+/** A renewed lease */
+export type AsyncJobLeaseRenewal = {
+  __typename?: 'AsyncJobLeaseRenewal';
+  /** When this attempt must end, whatever its renewals */
+  attemptRuntimeDeadline: Scalars['Timestamp']['output'];
+  /** When the renewed lease expires unless renewed again */
+  leaseExpiresAt: Scalars['Timestamp']['output'];
+};
+
+/** Whether an async job is original or a staff retry of another job */
+export enum AsyncJobLineage {
+  /** Created by a staff retry of its parent job */
+  ManualRetry = 'MANUAL_RETRY',
+  /** Created by its owning domain */
+  Original = 'ORIGINAL'
+}
+
+/** A position in the async job list: the createdAt and asyncJobId of the last job of the previous page */
+export type AsyncJobListPositionInput = {
+  /** asyncJobId of the last job of the previous page */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** createdAt of the last job of the previous page */
+  createdAt: Scalars['Timestamp']['input'];
+};
+
+/** The outcomes an executor reconciler may record */
+export enum AsyncJobReconcilerOutcome {
+  /** As FAILED, recorded as cancelled */
+  Cancelled = 'CANCELLED',
+  /** No effect exists at the provider, which only a job at EFFECT_STARTED can record. Evidence proves it */
+  Failed = 'FAILED',
+  /** The outcome cannot be established yet, and the job stays RECONCILIATION_REQUIRED */
+  StillRequired = 'STILL_REQUIRED',
+  /** The job's effect holds at the provider. Entries carry the applied evidence */
+  Succeeded = 'SUCCEEDED',
+  /** Check again later, from checkpoint at resumeAt */
+  Waiting = 'WAITING'
+}
+
+/** A target with an accepted regression, awaiting an ordinary write that reaches the revision the regression replaced */
+export type AsyncJobRegressedTarget = {
+  __typename?: 'AsyncJobRegressedTarget';
+  /** The applied state's fingerprint */
+  appliedFingerprint: Scalars['String']['output'];
+  /** The applied revision order */
+  appliedOrder?: Maybe<Scalars['BigInt']['output']>;
+  /** When staff accepted the regression */
+  regressedAt: Scalars['Timestamp']['output'];
+  /** The fingerprint the accepted regression replaced */
+  regressedFromFingerprint?: Maybe<Scalars['String']['output']>;
+  /** The order the accepted regression replaced */
+  regressedFromOrder?: Maybe<Scalars['BigInt']['output']>;
+  /** The target key */
+  targetKey: Scalars['String']['output'];
+};
+
+/** How an async job kind's applied evidence is ordered */
+export enum AsyncJobRevisionMode {
+  /** Evidence is a fingerprint of the target's current state */
+  CurrentState = 'CURRENT_STATE',
+  /** Evidence is an ordered revision of the job's source */
+  RevisionBound = 'REVISION_BOUND'
+}
+
+/** The outcomes a staff reconciliation may record, as far as the job's kind lists them */
+export enum AsyncJobStaffOutcome {
+  /** The provider holds this job's own revision although the stored evidence is newer or conflicts. Evidence proves it */
+  AcceptRegression = 'ACCEPT_REGRESSION',
+  /** No effect exists at the provider, recorded as cancelled. Evidence proves it */
+  Cancelled = 'CANCELLED',
+  /** No effect exists at the provider, or a confirmed effect does not hold there. Evidence proves it */
+  Failed = 'FAILED',
+  /** The job's effect holds at the provider. Entries carry the applied evidence */
+  Succeeded = 'SUCCEEDED',
+  /** Check again later, from checkpoint at resumeAt */
+  Waiting = 'WAITING'
+}
+
+/** Lifecycle state of an async job */
+export enum AsyncJobStatus {
+  /** Cancelled by staff before its effect started */
+  Cancelled = 'CANCELLED',
+  /** Finished without success */
+  Failed = 'FAILED',
+  /** Created and not claimed */
+  Pending = 'PENDING',
+  /** Its effect may have started, and a reconciler or staff must establish what happened */
+  ReconciliationRequired = 'RECONCILIATION_REQUIRED',
+  /** Failed before its effect started and scheduled for another attempt */
+  RetryScheduled = 'RETRY_SCHEDULED',
+  /** Claimed by an executor */
+  Running = 'RUNNING',
+  /** Finished successfully */
+  Succeeded = 'SUCCEEDED',
+  /** Checkpointed and yielded until its resume time */
+  Waiting = 'WAITING'
+}
+
+/** The applied evidence of one of a claimed job's targets. Every field after targetKey is null when no evidence was ever written for the target */
+export type AsyncJobTargetState = {
+  __typename?: 'AsyncJobTargetState';
+  /** The applied state's fingerprint */
+  appliedFingerprint?: Maybe<Scalars['String']['output']>;
+  /** The applied revision order, for a REVISION_BOUND target */
+  appliedOrder?: Maybe<Scalars['BigInt']['output']>;
+  /** The applied source reference */
+  appliedSourceRef?: Maybe<Scalars['String']['output']>;
+  /** The job that last wrote the target's evidence */
+  lastJobId?: Maybe<Scalars['Uuid']['output']>;
+  /** When staff accepted a regression of this target, until an ordinary write reaches the revision it replaced */
+  regressedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The fingerprint the accepted regression replaced */
+  regressedFromFingerprint?: Maybe<Scalars['String']['output']>;
+  /** The order the accepted regression replaced */
+  regressedFromOrder?: Maybe<Scalars['BigInt']['output']>;
+  /** The target key */
+  targetKey: Scalars['String']['output'];
+  /** When the target's evidence last changed */
+  updatedAt?: Maybe<Scalars['Timestamp']['output']>;
+};
+
+/** One status change of an async job */
+export type AsyncJobTransition = {
+  __typename?: 'AsyncJobTransition';
+  /** The operator command behind the change, if any */
+  asyncControlCommandId?: Maybe<Scalars['Uuid']['output']>;
+  /** The attempt behind the change, if any */
+  asyncJobAttemptId?: Maybe<Scalars['Uuid']['output']>;
+  /** The transition's job */
+  asyncJobId: Scalars['Uuid']['output'];
+  /** ID of the transition, ascending in the order they happened */
+  asyncJobTransitionId: Scalars['BigInt']['output'];
+  /** The engine transition that caused the change */
+  cause: Scalars['String']['output'];
+  /** The status before; null for the job's creation */
+  fromStatus?: Maybe<AsyncJobStatus>;
+  /** When the change happened */
+  occurredAt: Scalars['Timestamp']['output'];
+  /** The status after */
+  toStatus: AsyncJobStatus;
 };
 
 /** An award linked to a work. */
@@ -267,6 +845,38 @@ export enum BackCatalogueBehaviour {
   /** The destination retrieves a Thoth feed */
   PullFeed = 'PULL_FEED'
 }
+
+/** A claimed source account and its lease token */
+export type BeginCitationRefreshInput = {
+  leaseToken: Scalars['Uuid']['input'];
+  sourceAccountCode: Scalars['String']['input'];
+};
+
+/** The import envelope for one collected unit of a claimed managed DRIVER source account */
+export type BeginMetricImportInput = {
+  /** Every batch key that will be ingested for this import: 1 to 100 unique non-blank keys of at most 256 UTF-8 bytes */
+  expectedBatchKeys: Array<Scalars['String']['input']>;
+  /** Source format code. Non-blank, at most 128 UTF-8 bytes */
+  formatCode: Scalars['String']['input'];
+  /** Source format version. Non-blank, at most 128 UTF-8 bytes */
+  formatVersion: Scalars['String']['input'];
+  /** The lease token returned by the claim */
+  leaseToken: Scalars['Uuid']['input'];
+  /** SHA-256 of the deterministic source manifest for this unit: 64 lowercase hexadecimal characters */
+  manifestDigest: Scalars['String']['input'];
+  /** Normalizer version. Non-blank, at most 128 UTF-8 bytes */
+  normalizerVersion: Scalars['String']['input'];
+  /** Exclusive end of the collected unit; exactly one day after periodStart */
+  periodEnd: Scalars['Date']['input'];
+  /** First day of the collected unit */
+  periodStart: Scalars['Date']['input'];
+  /** SHA-256 of the raw source evidence, if known: 64 lowercase hexadecimal characters */
+  rawSha256?: InputMaybe<Scalars['String']['input']>;
+  /** Exact stable code of the claimed source account */
+  sourceAccountCode: Scalars['String']['input'];
+  /** Deterministic upstream report identity, unique within the source account. Non-blank, at most 512 UTF-8 bytes */
+  upstreamReportId: Scalars['String']['input'];
+};
 
 /** A biography associated with a work and contribution. */
 export type Biography = {
@@ -378,11 +988,6 @@ export type BookReviewOrderBy = {
   field: BookReviewField;
 };
 
-/** Which distribution job to cancel */
-export type CancelDistributionJobInput = {
-  distributionJobId: Scalars['Uuid']['input'];
-};
-
 /** Algorithm used to create file checksum */
 export enum ChecksumAlgorithm {
   Md5 = 'MD5',
@@ -390,39 +995,205 @@ export enum ChecksumAlgorithm {
   Sha256 = 'SHA256'
 }
 
-/** How many distribution jobs to claim, for how long, and of which kinds */
-export type ClaimDistributionJobsInput = {
-  /** If set, only claims jobs of these kinds. An empty list claims any kind */
-  kinds?: InputMaybe<Array<DistributionJobKind>>;
+/** The committed outcome of one citation batch */
+export type CitationBatchResult = {
+  __typename?: 'CitationBatchResult';
+  batchKey: Scalars['String']['output'];
+  linksMerged: Scalars['Int']['output'];
+  linksRefused: Scalars['Int']['output'];
+  linksUpserted: Scalars['Int']['output'];
+  refreshId: Scalars['Uuid']['output'];
+  /** True when this exact batch had already been committed */
+  replayed: Scalars['Boolean']['output'];
+  worksAccepted: Scalars['Int']['output'];
+};
+
+/** One work that cites a Thoth work, as the source reports it. All text is plain text */
+export type CitationLinkInput = {
+  /** Up to the first five author names */
+  citingAuthorNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Total number of authors the source reports */
+  citingAuthorsTotal?: InputMaybe<Scalars['Int']['input']>;
+  /** DOI of the citing work, with or without a doi.org prefix */
+  citingDoi?: InputMaybe<Scalars['String']['input']>;
+  /** The source's own id of the citing work. Non-blank and at most 200 characters after sanitising, else the link is refused but still counted as read */
+  citingExternalId: Scalars['String']['input'];
+  citingPublicationDate?: InputMaybe<Scalars['Date']['input']>;
+  citingPublicationYear?: InputMaybe<Scalars['Int']['input']>;
+  citingTitle?: InputMaybe<Scalars['String']['input']>;
+  citingType?: InputMaybe<Scalars['String']['input']>;
+  /** https URL of the citing work */
+  citingUrl?: InputMaybe<Scalars['String']['input']>;
+  citingVenue?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** What the driver found for one work */
+export enum CitationLookupStatus {
+  /** The driver could not finish the lookup (transport or upstream failure) */
+  Failed = 'FAILED',
+  /** The source knows the work; its citing works were read */
+  Matched = 'MATCHED',
+  /** The source does not know the work's DOI */
+  NotFound = 'NOT_FOUND'
+}
+
+/** One claimed citation refresh run */
+export type CitationRefresh = {
+  __typename?: 'CitationRefresh';
+  linksMerged: Scalars['Int']['output'];
+  linksRefused: Scalars['Int']['output'];
+  linksUpserted: Scalars['Int']['output'];
+  linksWithdrawn: Scalars['Int']['output'];
+  refreshId: Scalars['Uuid']['output'];
+  status: MetricCitationRefreshStatus;
+  worksMatched: Scalars['Int']['output'];
+  worksNotFound: Scalars['Int']['output'];
+  worksSeen: Scalars['Int']['output'];
+};
+
+/** One work to look up at the source */
+export type CitationRefreshWork = {
+  __typename?: 'CitationRefreshWork';
+  /** The work's DOI, lower-case, without a doi.org prefix */
+  doi: Scalars['String']['output'];
+  workId: Scalars['Uuid']['output'];
+};
+
+/** Which works of a running refresh to look up next */
+export type CitationRefreshWorksInput = {
+  /** The nextAfter value of the previous page */
+  after?: InputMaybe<Scalars['String']['input']>;
+  leaseToken: Scalars['Uuid']['input'];
+  /** Page size, 1 to 200 */
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  refreshId: Scalars['Uuid']['input'];
+  sourceAccountCode: Scalars['String']['input'];
+};
+
+/** A page of works to look up */
+export type CitationRefreshWorksPage = {
+  __typename?: 'CitationRefreshWorksPage';
+  /** True when no qualifying work remains or this claim's cap of 400 works is reached; the driver then completes the refresh */
+  done: Scalars['Boolean']['output'];
+  /** Pass as `after` for the next page; null when there is none */
+  nextAfter?: Maybe<Scalars['String']['output']>;
+  works: Array<CitationRefreshWork>;
+};
+
+/** One work's lookup outcome and the citing works read in this batch */
+export type CitationWorkEntryInput = {
+  /** When complete: the number of distinct citing ids read in all, including ones that could not be sent. Required when complete */
+  enumeratedTotal?: InputMaybe<Scalars['Int']['input']>;
+  /** True only when the driver has now read every citing work of this work, across all of its batches */
+  enumerationComplete: Scalars['Boolean']['input'];
+  /** The source's id of the cited work. Required when MATCHED */
+  externalWorkId?: InputMaybe<Scalars['String']['input']>;
+  /** Citing works read in this batch. Empty unless MATCHED */
+  links: Array<CitationLinkInput>;
+  matchStatus: CitationLookupStatus;
+  /** The source's own cited-by count, if reported */
+  reportedCount?: InputMaybe<Scalars['Int']['input']>;
+  workId: Scalars['Uuid']['input'];
+};
+
+/** Which kinds and payload versions to claim, how many jobs and for how long. The executor's domain, risk class, capabilities and revision modes come from its credentials, never from this input */
+export type ClaimAsyncJobsInput = {
+  /** The executor name recorded on the claim, non-blank and at most 128 characters */
+  claimedBy: Scalars['String']['input'];
+  /** The kinds to claim, each with the payload versions the executor supports. Kinds this server does not know are reported in skippedKinds */
+  kinds: Array<AsyncJobKindVersionsInput>;
+  /** The requested lease in seconds, clamped to each kind's bounds. The kind's default when absent */
+  leaseSeconds?: InputMaybe<Scalars['Int']['input']>;
+  /** How many jobs to claim at most, from 1 to 50 */
+  maxJobs: Scalars['Int']['input'];
+};
+
+/** Which managed DRIVER source to claim units of, how many and for how long */
+export type ClaimMetricSourceUnitsInput = {
   /** Requested lease duration in seconds, clamped to the range 60 to 3600 */
   leaseSeconds?: InputMaybe<Scalars['Int']['input']>;
-  /** Maximum jobs to claim. Values above 50 are clamped to 50; values at or below 0 claim nothing */
+  /** Maximum units to claim. Values above 50 are clamped to 50; values at or below 0 claim nothing */
   limit?: InputMaybe<Scalars['Int']['input']>;
+  /** Exact stable code of the source. It is never normalised */
+  sourceCode: Scalars['String']['input'];
 };
 
-/** A distribution job together with the claim it was just granted. */
-export type ClaimedDistributionJob = {
-  __typename?: 'ClaimedDistributionJob';
-  /** Ordinal of the attempt this claim started */
+/** A job together with the claim just granted on it. Only a claim returns a claim token */
+export type ClaimedAsyncJob = {
+  __typename?: 'ClaimedAsyncJob';
+  /** ID of the job */
+  asyncJobId: Scalars['Uuid']['output'];
+  /** Ordinal of the attempt this claim opened */
   attemptNumber: Scalars['Int']['output'];
-  /** Present this token to complete or fail the job. It is returned only here */
+  /** When this attempt must end, whatever its renewals */
+  attemptRuntimeDeadline: Scalars['Timestamp']['output'];
+  /** The checkpoint the attempt resumes from, as a JSON string, if any */
+  checkpoint?: Maybe<Scalars['String']['output']>;
+  /** How many checkpoints the job has written */
+  checkpointVersion: Scalars['Int']['output'];
+  /** Present this token on every write and read for this claim. It is returned only here */
   claimToken: Scalars['Uuid']['output'];
-  /** The claimed job */
-  job: DistributionJob;
-  /** When this claim's lease expires */
+  /** The job's effect phase as the attempt starts */
+  effectPhase: AsyncEffectPhase;
+  /** The job's kind */
+  kind: Scalars['String']['output'];
+  /** When this claim's lease expires unless renewed */
   leaseExpiresAt: Scalars['Timestamp']['output'];
+  /** The payload as a JSON string */
+  payload: Scalars['String']['output'];
+  /** The payload's version */
+  payloadVersion: Scalars['Int']['output'];
+  /** The provider's reference for the job's effect, if any */
+  providerRef?: Maybe<Scalars['String']['output']>;
+  /** The source revision's fingerprint, for a REVISION_BOUND job */
+  sourceFingerprint?: Maybe<Scalars['String']['output']>;
+  /** The source revision's order, for a REVISION_BOUND job */
+  sourceOrder?: Maybe<Scalars['BigInt']['output']>;
+  /** The source revision's reference, for a REVISION_BOUND job */
+  sourceRef?: Maybe<Scalars['String']['output']>;
+  /** The job's target keys, ascending */
+  targetKeys: Array<Scalars['String']['output']>;
 };
 
-/** Which claimed distribution job succeeded, and under which claim */
-export type CompleteDistributionJobInput = {
+/** A claimed job's completion and its evidence */
+export type CompleteAsyncJobInput = {
+  /** The claimed job */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** The token the claim returned */
   claimToken: Scalars['Uuid']['input'];
-  distributionJobId: Scalars['Uuid']['input'];
+  /** One entry per job target, none for a job without targets: evidence for EFFECT_APPLIED and NO_OP, key-only for SUPERSEDED and COMPLETED */
+  entries: Array<AsyncJobEvidenceEntryInput>;
+  /** The kind's applied evidence object as a JSON string. Optional with EFFECT_APPLIED and NO_OP, refused with any other outcome */
+  evidence?: InputMaybe<Scalars['String']['input']>;
+  /** What the completion reports */
+  outcome: AsyncJobCompletionOutcome;
+};
+
+/** Which refresh to complete, and under which claim */
+export type CompleteCitationRefreshInput = {
+  leaseToken: Scalars['Uuid']['input'];
+  refreshId: Scalars['Uuid']['input'];
+  sourceAccountCode: Scalars['String']['input'];
 };
 
 /** Input for completing a file upload and promoting it to its final DOI-based location. */
 export type CompleteFileUpload = {
   /** ID of the upload session to complete. */
   fileUploadId: Scalars['Uuid']['input'];
+};
+
+/** Which claimed metric import to complete */
+export type CompleteMetricImportInput = {
+  /** Thoth ID of the import */
+  importId: Scalars['Uuid']['input'];
+  /** The lease token returned by the claim */
+  leaseToken: Scalars['Uuid']['input'];
+};
+
+/** Which claimed rollup delta batch to apply */
+export type CompleteMetricRollupDeltasInput = {
+  /** The batch token returned by every row of one successful claim. It is the only accepted input: all values, dimensions and the resulting watermark are derived from durable state */
+  claimToken: Scalars['Uuid']['input'];
 };
 
 /** A way to get in touch with a publisher. */
@@ -1747,113 +2518,6 @@ export enum Direction {
   Desc = 'DESC'
 }
 
-/** A durable unit of distribution work. */
-export type DistributionJob = {
-  __typename?: 'DistributionJob';
-  /** Number of execution attempts started so far */
-  attemptCount: Scalars['Int']['output'];
-  /** Recorded execution attempts, most recent first. Bounded by the attempt budget */
-  attempts: Array<DistributionJobAttempt>;
-  /** Earliest time at which this job may be claimed */
-  availableAt: Scalars['Timestamp']['output'];
-  /** Why the job was cancelled, if it was */
-  cancellationReason?: Maybe<DistributionJobCancellationReason>;
-  /** When the current claim was granted, if the job is running */
-  claimedAt?: Maybe<Scalars['Timestamp']['output']>;
-  /** When the job reached a terminal state, if it has */
-  completedAt?: Maybe<Scalars['Timestamp']['output']>;
-  /** Date and time at which the job was created */
-  createdAt: Scalars['Timestamp']['output'];
-  /** Thoth ID of the distribution job */
-  distributionJobId: Scalars['Uuid']['output'];
-  /** Kind of durable distribution work this job represents */
-  kind: DistributionJobKind;
-  /** Stable classification of the most recent worker-reported failure. Null if no worker has reported a failure. Not necessarily the newest attempt's outcome: read attempts for how the job ended */
-  lastErrorCode?: Maybe<Scalars['String']['output']>;
-  /** Bounded sanitized diagnostic for the most recent worker-reported failure. Null if no worker has reported a failure */
-  lastErrorDetail?: Maybe<Scalars['String']['output']>;
-  /** When the current claim's lease expires, if the job is running */
-  leaseExpiresAt?: Maybe<Scalars['Timestamp']['output']>;
-  /** Thoth ID of the publisher this job belongs to */
-  publisherId: Scalars['Uuid']['output'];
-  /** Current lifecycle state of the job */
-  status: DistributionJobStatus;
-  /** Destinations this job delivers to, in canonical platform order. Always at least one */
-  targets: Array<DistributionJobTarget>;
-  /** Date and time at which the job was last updated */
-  updatedAt: Scalars['Timestamp']['output'];
-  /** Reserved for future work-level jobs; always null for PUBLISHER_BACK_CATALOGUE */
-  workId?: Maybe<Scalars['Uuid']['output']>;
-};
-
-/** One recorded execution attempt of a distribution job. */
-export type DistributionJobAttempt = {
-  __typename?: 'DistributionJobAttempt';
-  /** Ordinal of this attempt within its job, starting at 1 */
-  attemptNumber: Scalars['Int']['output'];
-  /** Identity that held the claim for this attempt */
-  claimedBy: Scalars['String']['output'];
-  /** Worker-reported classification, present only on a failed attempt */
-  errorCode?: Maybe<Scalars['String']['output']>;
-  /** Bounded sanitized diagnostic, present only on a failed attempt */
-  errorDetail?: Maybe<Scalars['String']['output']>;
-  /** When the attempt was closed, if it has been */
-  finishedAt?: Maybe<Scalars['Timestamp']['output']>;
-  /** Null while the attempt is open */
-  result?: Maybe<DistributionJobAttemptResult>;
-  /** When the attempt started */
-  startedAt: Scalars['Timestamp']['output'];
-};
-
-/** How one recorded execution attempt ended */
-export enum DistributionJobAttemptResult {
-  /** The lease expired with no worker response */
-  Abandoned = 'ABANDONED',
-  /** A cancellation closed the attempt */
-  Cancelled = 'CANCELLED',
-  /** The worker reported a failure */
-  Failed = 'FAILED',
-  /** The worker reported success */
-  Succeeded = 'SUCCEEDED'
-}
-
-/** Why a distribution job was cancelled */
-export enum DistributionJobCancellationReason {
-  /** An operator cancelled the job deliberately */
-  Administrative = 'ADMINISTRATIVE',
-  /** The publisher's assignment for a destination of this job was disabled */
-  AssignmentDisabled = 'ASSIGNMENT_DISABLED'
-}
-
-/** Kind of durable distribution work a job represents */
-export enum DistributionJobKind {
-  /** Onboarding of a publisher's existing back catalogue to newly activated destinations */
-  PublisherBackCatalogue = 'PUBLISHER_BACK_CATALOGUE'
-}
-
-/** Lifecycle state of one durable distribution job */
-export enum DistributionJobStatus {
-  /** Terminal; withdrawn administratively or by assignment disable */
-  Cancelled = 'CANCELLED',
-  /** Terminal; a worker reported a non-retryable failure, or the attempt budget was exhausted */
-  Failed = 'FAILED',
-  /** Durable work exists and is not claimed */
-  Pending = 'PENDING',
-  /** Claimed by one worker under a live or expired lease */
-  Running = 'RUNNING',
-  /** Terminal; a worker reported success */
-  Succeeded = 'SUCCEEDED'
-}
-
-/** One destination of a distribution job. */
-export type DistributionJobTarget = {
-  __typename?: 'DistributionJobTarget';
-  /** Date and time at which the target was recorded */
-  createdAt: Scalars['Timestamp']['output'];
-  /** Distribution platform this job delivers to */
-  platform: DistributionPlatform;
-};
-
 /** Destination to which a publisher's works may be distributed */
 export enum DistributionPlatform {
   /** Book Citation Index */
@@ -1982,16 +2646,22 @@ export enum Expression {
   LessThan = 'LESS_THAN'
 }
 
-/** Which claimed distribution job failed, how, and whether to retry it */
-export type FailDistributionJobInput = {
+/** A claimed job's failure */
+export type FailAsyncJobInput = {
+  /** The claimed job */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** The token the claim returned */
   claimToken: Scalars['Uuid']['input'];
-  distributionJobId: Scalars['Uuid']['input'];
-  /** Stable machine-readable classification, matching ^[A-Z][A-Z0-9_]*$, at most 64 characters. A value outside that shape is rejected with INVALID_DISTRIBUTION_JOB_ERROR_CODE and changes no job or attempt state */
+  /** A machine-readable error code */
   errorCode: Scalars['String']['input'];
-  /** Bounded human-readable diagnostic, truncated to 2048 characters. Must contain no credential, token, signed URL, response body or personal data */
+  /** Free text, stripped of control characters and truncated to 2048 characters. Never include credentials */
   errorDetail?: InputMaybe<Scalars['String']['input']>;
-  /** Whether the failure may be retried. A retryable failure returns the job to PENDING until the attempt budget is exhausted */
-  retryable?: Scalars['Boolean']['input'];
+  /** The kind's no-effect evidence object as a JSON string. Required with noEffectProven and refused without it */
+  evidence?: InputMaybe<Scalars['String']['input']>;
+  /** How the failure is classified */
+  failureClass: AsyncJobFailureClass;
+  /** True to record that the started effect provably does not exist: PERMANENT at EFFECT_STARTED only, for a kind that allows it, with evidence */
+  noEffectProven: Scalars['Boolean']['input'];
 };
 
 /** A file stored in the system (publication file, front cover, additional resource, or featured video). */
@@ -2167,6 +2837,22 @@ export type ImprintOrderBy = {
   field: ImprintField;
 };
 
+/** One bounded thoth-normalized-metrics/1 batch for a claimed metric import */
+export type IngestMetricBatchInput = {
+  /** One of the import's expected batch keys; also the batch idempotency key */
+  batchKey: Scalars['String']['input'];
+  /** At most 100 explicit coverage assertions */
+  coverage: Array<NormalizedMetricCoverageAssertionInput>;
+  /** Thoth ID of the import returned by beginMetricImport */
+  importId: Scalars['Uuid']['input'];
+  /** The lease token returned by the claim */
+  leaseToken: Scalars['Uuid']['input'];
+  /** At most 500 observations, in batch row order */
+  observations: Array<NormalizedMetricObservationInput>;
+  /** Exactly thoth-normalized-metrics/1 */
+  schemaVersion: Scalars['String']['input'];
+};
+
 /** An organisation with which contributors may be affiliated or by which works may be funded. */
 export type Institution = {
   __typename?: 'Institution';
@@ -2186,6 +2872,10 @@ export type Institution = {
   institutionName: Scalars['String']['output'];
   /** Research Organisation Registry identifier of the organisation as full URL, using the HTTPS scheme and the ror.org domain (e.g. https://ror.org/051z6e826) */
   ror?: Maybe<Scalars['Ror']['output']>;
+  /** Status of the ROR record named by `ror`. ACTIVE is the default, and is not evidence of anything when `ror` is null or has just changed; the next ROR sync corrects it. */
+  rorStatus: RorStatus;
+  /** ROR ID of the single successor that ROR lists for an inactive or withdrawn record; null otherwise. */
+  rorSuccessor?: Maybe<Scalars['Ror']['output']>;
   /** Date and time at which the institution record was last updated */
   updatedAt: Scalars['Timestamp']['output'];
 };
@@ -2214,6 +2904,7 @@ export enum InstitutionField {
   InstitutionId = 'INSTITUTION_ID',
   InstitutionName = 'INSTITUTION_NAME',
   Ror = 'ROR',
+  RorStatus = 'ROR_STATUS',
   UpdatedAt = 'UPDATED_AT'
 }
 
@@ -2221,6 +2912,38 @@ export enum InstitutionField {
 export type InstitutionOrderBy = {
   direction: Direction;
   field: InstitutionField;
+};
+
+/** Outcome of matching one ISBN to a Thoth work */
+export enum IsbnMatchStatus {
+  /** Publications of more than one work in scope have this ISBN */
+  Ambiguous = 'AMBIGUOUS',
+  /** Not a valid ISBN-10 or ISBN-13 (shape or check digit) */
+  Invalid = 'INVALID',
+  /** Exactly one work owns a publication with this ISBN, and it has a DOI */
+  Matched = 'MATCHED',
+  /** Exactly one work owns it, but the work has no DOI */
+  NoDoi = 'NO_DOI',
+  /** No publication in scope has this ISBN */
+  Unknown = 'UNKNOWN'
+}
+
+/** The work matched by one ISBN of a workIsbnMatches call */
+export type IsbnWorkMatch = {
+  __typename?: 'IsbnWorkMatch';
+  /** The ISBN exactly as supplied */
+  isbn: Scalars['String']['output'];
+  /** The ISBN-13, hyphenated as Thoth stores it; null when the input is invalid */
+  normalisedIsbn?: Maybe<Scalars['String']['output']>;
+  /** The publisher of the work's imprint, when MATCHED or NO_DOI */
+  publisherId?: Maybe<Scalars['Uuid']['output']>;
+  status: IsbnMatchStatus;
+  /** The work's DOI, when MATCHED */
+  workDoi?: Maybe<Scalars['Doi']['output']>;
+  /** The owning work, when MATCHED or NO_DOI */
+  workId?: Maybe<Scalars['Uuid']['output']>;
+  /** The work's type, when MATCHED or NO_DOI */
+  workType?: Maybe<WorkType>;
 };
 
 /** A work published as a number in a periodical. */
@@ -4599,6 +5322,16 @@ export enum LocationPlatform {
   Zenodo = 'ZENODO'
 }
 
+/** A claim whose external effect the provider acknowledged */
+export type MarkAsyncJobEffectConfirmedInput = {
+  /** The claimed job */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** The token the claim returned */
+  claimToken: Scalars['Uuid']['input'];
+  /** The provider's reference for the effect: free text, stripped of control characters and truncated to 512 characters. Never include credentials */
+  providerRef?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** Allowed markup formats for text fields that support structured content */
 export enum MarkupFormat {
   /** HTML format */
@@ -4615,22 +5348,1250 @@ export type Me = {
   __typename?: 'Me';
   email?: Maybe<Scalars['String']['output']>;
   firstName?: Maybe<Scalars['String']['output']>;
+  /** Whether the principal holds the `ROR_SYNC_SERVICE` role. `SUPERUSER` does not imply it. */
+  isRorSyncService: Scalars['Boolean']['output'];
   isSuperuser: Scalars['Boolean']['output'];
   lastName?: Maybe<Scalars['String']['output']>;
   publisherContexts: Array<PublisherContext>;
   userId: Scalars['String']['output'];
 };
 
+/** The committed outcome of one metric ingestion batch */
+export type MetricBatchResult = {
+  __typename?: 'MetricBatchResult';
+  /** Thoth ID of the committed batch */
+  importBatchId: Scalars['Uuid']['output'];
+  /** Whether this outcome was read back from an already committed batch rather than written by this call */
+  replayed: Scalars['Boolean']['output'];
+  /** The deterministic hash of the batch request that committed it */
+  requestHash: Scalars['String']['output'];
+  /** One result per submitted observation, in batch row order */
+  rows: Array<MetricIngestionRowResult>;
+};
+
+/** The citing work's authors as the source lists them */
+export type MetricCitationAuthors = {
+  __typename?: 'MetricCitationAuthors';
+  /** At most five author names, plain text */
+  names: Array<Scalars['String']['output']>;
+  /** How many authors the citing work has in all, when known */
+  total?: Maybe<Scalars['Int']['output']>;
+};
+
+/** One citing work. All text is plain text from a third-party source and must be escaped on display */
+export type MetricCitationLink = {
+  __typename?: 'MetricCitationLink';
+  citedWork: MetricCitedWork;
+  citingAuthors?: Maybe<MetricCitationAuthors>;
+  citingDoi?: Maybe<Scalars['String']['output']>;
+  /** The source's own identifier of the citing work */
+  citingExternalId: Scalars['String']['output'];
+  citingPublicationDate?: Maybe<Scalars['Date']['output']>;
+  citingPublicationYear?: Maybe<Scalars['Int']['output']>;
+  /** The ordering date: the publication date, else 1 January of the year, else 0001-01-01 */
+  citingSortDate: Scalars['Date']['output'];
+  citingTitle?: Maybe<Scalars['String']['output']>;
+  citingType?: Maybe<Scalars['String']['output']>;
+  citingUrl?: Maybe<Scalars['String']['output']>;
+  citingVenue?: Maybe<Scalars['String']['output']>;
+  firstSeenAt: Scalars['Timestamp']['output'];
+  linkId: Scalars['Uuid']['output'];
+  source: MetricCitationSource;
+};
+
+/** Lifecycle of one claimed refresh run. */
+export enum MetricCitationRefreshStatus {
+  Completed = 'COMPLETED',
+  CompletedWithErrors = 'COMPLETED_WITH_ERRORS',
+  Failed = 'FAILED',
+  Running = 'RUNNING'
+}
+
+/** The source a citation link comes from */
+export type MetricCitationSource = {
+  __typename?: 'MetricCitationSource';
+  code: Scalars['String']['output'];
+};
+
+/** Citing works of one year */
+export type MetricCitationYearCount = {
+  __typename?: 'MetricCitationYearCount';
+  count: Scalars['Int']['output'];
+  /** The citing work's publication year; null for citing works with no known year */
+  year?: Maybe<Scalars['Int']['output']>;
+};
+
+/** Citation links and their summary, read in one snapshot */
+export type MetricCitations = {
+  __typename?: 'MetricCitations';
+  /** Active links, newest citing work first */
+  links: Array<MetricCitationLink>;
+  pageInfo: MetricCitationsPageInfo;
+  summary: MetricCitationsSummary;
+};
+
+/** A bounded request for the citation links of selected publishers */
+export type MetricCitationsInput = {
+  /** The `endCursor` of the previous page. Valid only with the same publishers and filters */
+  after?: InputMaybe<Scalars['String']['input']>;
+  /** Only citing works dated on or after this day. A citing work known only by its year is dated 1 January of that year */
+  citingFrom?: InputMaybe<Scalars['Date']['input']>;
+  /** Only citing works dated on or before this day. A citing work known only by its year is dated 1 January of that year */
+  citingTo?: InputMaybe<Scalars['Date']['input']>;
+  /** Page size, 1 to 100. Defaults to 50 */
+  first?: InputMaybe<Scalars['Int']['input']>;
+  /** The publishers to read, one to 25. Every one must exist and be entitled to the Metrics dashboard, else the whole request is refused */
+  publisherIds: Array<Scalars['Uuid']['input']>;
+  /** Limit the read to these source codes, at most 10. Counts are never summed across sources, so when more than one source holds data exactly one code is required */
+  sourceCodes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Limit the read to these works, at most 100. Each must belong to a selected publisher; an unknown work and another publisher's work are refused alike */
+  workIds?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+};
+
+/** Where the next page starts */
+export type MetricCitationsPageInfo = {
+  __typename?: 'MetricCitationsPageInfo';
+  /** Pass as `after` for the next page; null when there is none */
+  endCursor?: Maybe<Scalars['String']['output']>;
+  hasNextPage: Scalars['Boolean']['output'];
+};
+
+/** Counts over every selected work and filter, not only the returned page. Counts are never summed across sources */
+export type MetricCitationsSummary = {
+  __typename?: 'MetricCitationsSummary';
+  /** Active links per citing publication year, oldest first */
+  byCitingYear: Array<MetricCitationYearCount>;
+  /** Works in scope with at least one active citation link */
+  citedWorkCount: Scalars['Int']['output'];
+  /** The oldest completed refresh across matched works in scope, so the page never claims freshness it lacks; null when any matched work has no completed refresh or none is matched */
+  lastRefreshedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** Active citation links in scope */
+  linkCount: Scalars['Int']['output'];
+  /** Works the source matched by DOI on its last resolved attempt */
+  matchedWorkCount: Scalars['Int']['output'];
+  /** Works the source does not know by DOI, excluding unconfirmed ones. Zero citations and not found are different things */
+  notFoundWorkCount: Scalars['Int']['output'];
+  /** Works in scope with a DOI that no attempt has reached yet */
+  notYetRefreshedWorkCount: Scalars['Int']['output'];
+  /** The source's own reported citation count, summed over matched works. It can differ from the number of links Thoth lists */
+  reportedCountTotal: Scalars['Int']['output'];
+  /** Works whose last attempt failed, or that the source no longer finds after matching them, or whose enumeration was not confirmed: their links may be out of date */
+  unconfirmedWorkCount: Scalars['Int']['output'];
+};
+
+/** The Thoth work a citation link points at */
+export type MetricCitedWork = {
+  __typename?: 'MetricCitedWork';
+  /** The work's DOI, as Thoth stores it */
+  doi?: Maybe<Scalars['String']['output']>;
+  /** The work's canonical full title, when it has one */
+  fullTitle?: Maybe<Scalars['String']['output']>;
+  workId: Scalars['Uuid']['output'];
+  workType: WorkType;
+};
+
+/** CloudFront legacy S3 routing values of a metric source account */
+export type MetricCloudFrontLegacyS3Configuration = {
+  __typename?: 'MetricCloudFrontLegacyS3Configuration';
+  bucket: Scalars['String']['output'];
+  hostname: Scalars['String']['output'];
+  prefix: Scalars['String']['output'];
+};
+
+/** CloudFront legacy S3 routing values. Each must contain at least one non-whitespace character and is stored exactly as supplied; the hostname must equal the account's immutable externalKey */
+export type MetricCloudFrontLegacyS3ConfigurationInput = {
+  bucket: Scalars['String']['input'];
+  hostname: Scalars['String']['input'];
+  prefix: Scalars['String']['input'];
+};
+
+/** The known total of one country for one platform and measure over the requested range */
+export type MetricCountryTotal = {
+  __typename?: 'MetricCountryTotal';
+  /** The uppercase ISO 3166-1 alpha-2 country code the value was reported for */
+  countryCode: Scalars['String']['output'];
+  measureId: Scalars['Uuid']['output'];
+  platformId: Scalars['Uuid']['output'];
+  /** The exact sum of the projected values reported for the country */
+  value: Scalars['BigInt']['output'];
+};
+
+/** Coverage across every served platform and measure */
+export type MetricCoverage = {
+  __typename?: 'MetricCoverage';
+  items: Array<MetricCoverageItem>;
+  /** COMPLETE only when every item is COMPLETE; UNKNOWN when any item is UNKNOWN or nothing is served; otherwise PARTIAL */
+  status: MetricCoverageStatus;
+};
+
+/** Coverage of one platform and measure over the served range. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+export type MetricCoverageItem = {
+  __typename?: 'MetricCoverageItem';
+  /** True only when every day of the range has a current coverage assertion that includes the country dimension. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  countryCoverage: Scalars['Boolean']['output'];
+  /** The last day of the unbroken run from the served startDate in which every day is completely covered and untouched by outstanding rollup work, or null when the first day is not. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  dataThrough?: Maybe<Scalars['Date']['output']>;
+  /** True only when every day of the range has a current coverage assertion that includes the institution dimension. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  institutionCoverage: Scalars['Boolean']['output'];
+  measureId: Scalars['Uuid']['output'];
+  platformId: Scalars['Uuid']['output'];
+  /** COMPLETE only when every day is effectively COMPLETE for every returned section; UNKNOWN when any day is UNKNOWN; otherwise PARTIAL. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  status: MetricCoverageStatus;
+};
+
+/** The independent verification of one source account's derived coverage runs: the runs the raw coverage and terminal import evidence imply, the runs the table holds, how many are missing, extra or mismatched between them, and how many structural violations the stored runs carry. */
+export type MetricCoverageRunAccountVerification = {
+  __typename?: 'MetricCoverageRunAccountVerification';
+  /** How many runs the table holds for this account */
+  actualRows: Scalars['Int']['output'];
+  /** True exactly when missingRows, extraRows, mismatchedRows and structuralViolations are all zero */
+  exact: Scalars['Boolean']['output'];
+  /** How many maximally coalesced runs the raw evidence implies for this account, derived independently of the writer */
+  expectedRows: Scalars['Int']['output'];
+  /** Stored runs with no expected run of the same stream and run start */
+  extraRows: Scalars['Int']['output'];
+  /** Runs matched by stream and run start whose run end, coverage status, import status, country coverage or institution coverage differs */
+  mismatchedRows: Scalars['Int']['output'];
+  /** Expected runs with no stored run of the same stream and run start */
+  missingRows: Scalars['Int']['output'];
+  /** The verified source account */
+  sourceAccountId: Scalars['Uuid']['output'];
+  /** The additive count of structural violations over the stored runs: an invalid interval, a stream identity that no longer resolves to its canonical account, platform, publisher or measure, an overlap between adjacent runs of one stream, and two adjacent runs of one stream that should have been coalesced. Current account enablement, platform or expected publisher is never a structural violation */
+  structuralViolations: Scalars['Int']['output'];
+};
+
+/** The receipt of one coverage-run rebuild request: whether the account's runs were replaced, and the exact independent verification the transaction committed with. */
+export type MetricCoverageRunRebuildResult = {
+  __typename?: 'MetricCoverageRunRebuildResult';
+  /** False when the account's runs were already exact and nothing was written; true when they were replaced from raw evidence and independently verified exact in the same committed transaction */
+  rebuilt: Scalars['Boolean']['output'];
+  /** The rebuilt source account */
+  sourceAccountId: Scalars['Uuid']['output'];
+  /** The exact independent verification the transaction committed with */
+  verification: MetricCoverageRunAccountVerification;
+};
+
+/** One page of the strictly ascending full-domain coverage-run verification, taken in one read-only repeatable-read snapshot together with the complete source-account domain's count and fingerprint. */
+export type MetricCoverageRunVerificationPage = {
+  __typename?: 'MetricCoverageRunVerificationPage';
+  /** The verified accounts of this page, in exact ascending source account ID order */
+  accounts: Array<MetricCoverageRunAccountVerification>;
+  /** How many source accounts the complete domain holds in this page's snapshot; identical on every page of one coherent traversal */
+  domainAccountCount: Scalars['Int']['output'];
+  /** Lowercase hexadecimal SHA-256 of the complete source-account domain in this page's snapshot: the line thoth-metric-coverage-run-domain/1, then every source account ID as canonical lowercase hyphenated text in ascending order, each line ending in one LF; identical on every page of one coherent traversal */
+  domainFingerprint: Scalars['String']['output'];
+  /** The last returned source account ID when at least one further account follows it, to be passed as afterSourceAccountId for the next page; null when this page exhausts the domain or is empty */
+  nextAfterSourceAccountId?: Maybe<Scalars['Uuid']['output']>;
+};
+
+/** Whether coverage of a Metrics period is complete, partial or unknown */
+export enum MetricCoverageStatus {
+  /** The period is fully covered */
+  Complete = 'COMPLETE',
+  /** The period is only partially covered, so an absent value is not a zero */
+  Partial = 'PARTIAL',
+  /** Whether the period is covered is not known, so an absent value is not a zero */
+  Unknown = 'UNKNOWN'
+}
+
+/** Coverage-aware Metrics totals, timeline, countries and institutions for one bounded request, read from one consistent database snapshot */
+export type MetricDashboard = {
+  __typename?: 'MetricDashboard';
+  /** The timestamp of the database transaction the response was read in */
+  asOf: Scalars['Timestamp']['output'];
+  /** Known per-country totals over the range, ordered by platform ID, measure ID and country code. Empty when includeCountries is false. A country without a row is not a zero; coverage says how far absence can be relied on */
+  countries: Array<MetricCountryTotal>;
+  /** How completely the served values of every returned section are covered */
+  coverage: MetricCoverage;
+  /** The earliest per-item dataThrough date, or null unless every served item has one */
+  dataThrough?: Maybe<Scalars['Date']['output']>;
+  /** The day after the last day served, exclusive: the requested endDate */
+  endDate: Scalars['Date']['output'];
+  /** Known per-institution totals over the range, ordered by platform ID, measure ID and institution ID, at most 100000. Empty when includeInstitutions is false. An institution without a row is not a zero; coverage says how far absence can be relied on */
+  institutions: Array<MetricInstitutionTotal>;
+  /** True exactly when at least one warning applies */
+  isPartial: Scalars['Boolean']['output'];
+  /** When the applied work-day frontier the response was read against was established */
+  rollupWatermark: Scalars['Timestamp']['output'];
+  /** The first day served. When startDate was omitted, the day of the earliest Metrics evidence for this scope, or the first day of the month containing the day before endDate when there is none */
+  startDate: Scalars['Date']['output'];
+  /** Every bucket of every served platform and measure */
+  timeline: Array<MetricTimeBucket>;
+  /** The timeline grain actually served: DAY, MONTH, QUARTER or YEAR, never AUTO */
+  timelineGrain: MetricTimelineGrain;
+  /** One total per served platform and measure, never combining different platforms or measures */
+  totals: Array<MetricTotal>;
+  /** At most one warning per code, in the order UNKNOWN_COVERAGE, PARTIAL_COVERAGE, UNRESOLVED_IDENTIFIERS, ROLLUP_LAG */
+  warnings: Array<MetricWarning>;
+};
+
+/** A bounded, coverage-aware Metrics dashboard request */
+export type MetricDashboardInput = {
+  /** Calendar day after the range, exclusive. It must be later than startDate. A DAY timeline may cover at most 366 days; MONTH, QUARTER and YEAR timelines have no maximum range. When startDate is omitted or the range is longer than 366 days, startDate must be on or after 2000-01-01, endDate must be later than 2000-01-01 and endDate may be at most 366 days after the current UTC date */
+  endDate: Scalars['Date']['input'];
+  /** Whether to return per-country totals. When false no country rows are returned, and country coverage and country breakdown ambiguity affect the response only where the totals and timeline themselves depend on them */
+  includeCountries?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Whether to return per-institution totals. When false no institution rows are returned, and institution coverage and institution breakdown ambiguity affect the response only where the totals and timeline themselves depend on them */
+  includeInstitutions?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Thoth IDs of the measures to serve, from at most 10 unique IDs. Omitted or empty means every measure represented for the selected works and range. Every served measure must be additive across time and works */
+  measures?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** Thoth IDs of the platforms to serve, from at most 10 unique IDs. Omitted or empty means every platform represented for the selected works and range */
+  platforms?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** Which publishers and works to describe */
+  selector: MetricSelectorInput;
+  /** First calendar day of the range, inclusive. Omitted or null means all time: the range then starts on the day of the earliest Metrics evidence for the selected works, platforms and measures before endDate, which must not be before 2000-01-01, or on the first day of the month containing the day before endDate when there is none. An omitted startDate cannot be combined with a DAY timeline */
+  startDate?: InputMaybe<Scalars['Date']['input']>;
+  /** The size of each timeline bucket */
+  timelineGrain?: InputMaybe<MetricTimelineGrain>;
+};
+
+/** The rollup frontier: it changes when the rollup frontier moves. It does not cover every input of a dashboard read */
+export type MetricDataVersion = {
+  __typename?: 'MetricDataVersion';
+  /** When the applied work-day frontier was established */
+  rollupWatermark: Scalars['Timestamp']['output'];
+  /** An opaque string that is equal for two reads when the rollup frontier is the same. Compare it for equality only */
+  version: Scalars['String']['output'];
+};
+
+/** Aggregate-only result of one bounded unresolved-DOI reconciliation sweep */
+export type MetricIdentifierQuarantineReconciliationBatch = {
+  __typename?: 'MetricIdentifierQuarantineReconciliationBatch';
+  /** How many quarantine rows committed one reconciliation attempt */
+  attempted: Scalars['Int']['output'];
+  /** How many attempted rows remain retryable in a blocked state */
+  blocked: Scalars['Int']['output'];
+  /** How many attempted rows remain pending because the DOI is unresolved */
+  pending: Scalars['Int']['output'];
+  /** How many attempted rows reached a terminal resolved state */
+  resolved: Scalars['Int']['output'];
+};
+
+/** One managed metric import */
+export type MetricImport = {
+  __typename?: 'MetricImport';
+  /** When the import reached a terminal state, if it has */
+  completedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** Thoth ID of the import */
+  importId: Scalars['Uuid']['output'];
+  /** Exclusive end of the import period, if any */
+  periodEnd?: Maybe<Scalars['Date']['output']>;
+  /** First day of the import period, if any */
+  periodStart?: Maybe<Scalars['Date']['output']>;
+  /** Thoth ID of the publisher the import reports for, if any */
+  publisherId?: Maybe<Scalars['Uuid']['output']>;
+  /** Thoth ID of the import's metric source account */
+  sourceAccountId: Scalars['Uuid']['output'];
+  /** The import's lifecycle state */
+  status: MetricImportStatus;
+};
+
+/** The lifecycle state of one metric import */
+export enum MetricImportStatus {
+  /** Processing finished with no row-level error */
+  Completed = 'COMPLETED',
+  /** Processing finished, but at least one row was rejected or conflicted */
+  CompletedWithErrors = 'COMPLETED_WITH_ERRORS',
+  /** Processing could not complete */
+  Failed = 'FAILED',
+  /** The import is being processed */
+  Processing = 'PROCESSING',
+  /** The import is queued for processing */
+  Queued = 'QUEUED',
+  /** Raw evidence has been received but no processing is scheduled yet */
+  Uploaded = 'UPLOADED'
+}
+
+/** The closed vocabulary of Metrics ingestion error and reason codes */
+export enum MetricIngestionErrorCode {
+  /**
+   * The import's source is not a `DRIVER` source. `PUBLISHER_UPLOAD`,
+   * `OPERAS` and `ADMIN_IMPORT` ingestion is deferred beyond MOM-1 and fails
+   * closed here.
+   */
+  AcquisitionTypeDeferred = 'ACQUISITION_TYPE_DEFERRED',
+  /**
+   * More than one work carries the DOI. Unreachable under the current
+   * `lower(work.doi)` uniqueness; retained as a defensive classification.
+   */
+  AmbiguousDoi = 'AMBIGUOUS_DOI',
+  /** More than one publication of the resolved work matches. */
+  AmbiguousPublication = 'AMBIGUOUS_PUBLICATION',
+  /** More than one institution carries the ROR. */
+  AmbiguousRor = 'AMBIGUOUS_ROR',
+  /** More than 500 observations or more than 100 coverage assertions. */
+  BatchLimitExceeded = 'BATCH_LIMIT_EXCEEDED',
+  /**
+   * Three first-time transaction attempts each observed metadata-authority
+   * drift between provisional discovery and the locked re-resolution
+   * barrier (Amendment 4 C6). No batch row exists, so the same request may
+   * be retried.
+   */
+  ConcurrentAuthorityChange = 'CONCURRENT_AUTHORITY_CHANGE',
+  /**
+   * Reserved for the deferred publisher-final path. Not emitted by the
+   * MOM-1 DRIVER slice.
+   */
+  ConflictingFinalRecord = 'CONFLICTING_FINAL_RECORD',
+  /** Both the observation list and the coverage list were empty. */
+  EmptyBatch = 'EMPTY_BATCH',
+  /**
+   * The same `(import_id, batch_key)` already committed under a different
+   * request hash.
+   */
+  IdempotencyKeyReused = 'IDEMPOTENCY_KEY_REUSED',
+  /** No `metric_import` row exists for the supplied `import_id`. */
+  ImportNotFound = 'IMPORT_NOT_FOUND',
+  /** A first-time batch requires `metric_import.status = PROCESSING`. */
+  ImportNotProcessing = 'IMPORT_NOT_PROCESSING',
+  /**
+   * Reserved. This code has **no reachable emission condition** in the
+   * `MET-WP2-01B` DRIVER coordinator (Amendment 5 D1): the import's
+   * `source_account_id` is the authoritative batch source account, a
+   * differing per-observation `source_account_code` is
+   * [`SourceAccountMismatch`](Self::SourceAccountMismatch), and an
+   * import/account publisher disagreement is
+   * [`PublisherScopeMismatch`](Self::PublisherScopeMismatch). A later
+   * transport that introduces an independent batch-level source-scope
+   * assertion may assign semantics to it only through separately approved
+   * specification work.
+   */
+  ImportSourceScopeMismatch = 'IMPORT_SOURCE_SCOPE_MISMATCH',
+  /**
+   * A database or connection failure. The underlying detail is never
+   * surfaced.
+   */
+  InternalDatabaseError = 'INTERNAL_DATABASE_ERROR',
+  /**
+   * Persisted state contradicted a persistence invariant: a replayed batch
+   * whose provenance cardinality or order does not match the submitted
+   * observations, an import whose referenced source account, source,
+   * platform or publisher cannot be read, or a canonical record with no
+   * current revision.
+   */
+  InternalStateInconsistency = 'INTERNAL_STATE_INCONSISTENCY',
+  /** `batch_key` was blank or exceeded 256 UTF-8 bytes. */
+  InvalidBatchKey = 'INVALID_BATCH_KEY',
+  /**
+   * `country_code` is not an exactly uppercase, officially assigned
+   * ISO 3166-1 alpha-2 code.
+   */
+  InvalidCountry = 'INVALID_COUNTRY',
+  /** A coverage assertion claims a dimension the mapping does not support. */
+  InvalidCoverageDimension = 'INVALID_COVERAGE_DIMENSION',
+  /** A coverage assertion's `period_end` is not after its `period_start`. */
+  InvalidCoveragePeriod = 'INVALID_COVERAGE_PERIOD',
+  /** `work_doi` is not a syntactically valid DOI. */
+  InvalidDoi = 'INVALID_DOI',
+  /** `publication_isbn` is not a syntactically valid ISBN-13. */
+  InvalidIsbn = 'INVALID_ISBN',
+  /** The half-open period does not satisfy the grain's period rule. */
+  InvalidReportingGrainPeriod = 'INVALID_REPORTING_GRAIN_PERIOD',
+  /** `institution_ror` is not a syntactically valid ROR identifier. */
+  InvalidRor = 'INVALID_ROR',
+  /**
+   * A negative value for a measure without `allow_negative`, or a managed
+   * revision whose `new - old` delta cannot be represented as `i64`.
+   */
+  InvalidValue = 'INVALID_VALUE',
+  /** The measure is disabled. */
+  MeasureDisabled = 'MEASURE_DISABLED',
+  /** No `metric_measure` row carries the supplied `measure_code`. */
+  MeasureNotFound = 'MEASURE_NOT_FOUND',
+  /** The measure fixes a `methodology_version` and the observation's differs. */
+  MethodologyMismatch = 'METHODOLOGY_MISMATCH',
+  /** `methodology_version` was blank. */
+  MethodologyRequired = 'METHODOLOGY_REQUIRED',
+  /** The expected publisher's current package lacks `METRICS_COLLECT`. */
+  MetricsCollectNotEntitled = 'METRICS_COLLECT_NOT_ENTITLED',
+  /**
+   * The mapping's `direct_collection` is false, so the DRIVER route may not
+   * ingest it.
+   */
+  NotDirectCollection = 'NOT_DIRECT_COLLECTION',
+  /**
+   * Per-observation `REJECTED`: a distinct accepted record in the same
+   * dimensional cell already covers an overlapping half-open period.
+   */
+  OverlappingPeriod = 'OVERLAPPING_PERIOD',
+  /** The account's authoritative platform is disabled. */
+  PlatformDisabled = 'PLATFORM_DISABLED',
+  /** The mapping is disabled. */
+  PlatformMeasureDisabled = 'PLATFORM_MEASURE_DISABLED',
+  /**
+   * No `metric_platform_measure` mapping exists for the account's platform
+   * and the measure.
+   */
+  PlatformMeasureNotFound = 'PLATFORM_MEASURE_NOT_FOUND',
+  /** `platform_code` is not exactly the import account's platform code. */
+  PlatformMismatch = 'PLATFORM_MISMATCH',
+  /**
+   * The account has no expected publisher, the import has no publisher, the
+   * two differ, or (per observation) the resolved work's current publisher
+   * is not the expected publisher.
+   */
+  PublisherScopeMismatch = 'PUBLISHER_SCOPE_MISMATCH',
+  /**
+   * Per-observation `REJECTED` (`MET-WP11-B-CORR-H3`, #989): the existing
+   * canonical record of the same v1 identity was persisted with a different
+   * reporting grain. The canonical grain is immutable for its identity, so
+   * the evidence is neither a duplicate, a conflict nor a revision.
+   */
+  ReportingGrainMismatch = 'REPORTING_GRAIN_MISMATCH',
+  /** The import's source account is disabled. */
+  SourceAccountDisabled = 'SOURCE_ACCOUNT_DISABLED',
+  /**
+   * Per-observation: `source_account_code` is not exactly the import source
+   * account's stable `code`.
+   */
+  SourceAccountMismatch = 'SOURCE_ACCOUNT_MISMATCH',
+  /**
+   * The `CONFLICT` reason: same identity, different content, from a DRIVER
+   * account that is not the canonical winner.
+   */
+  SourceConflict = 'SOURCE_CONFLICT',
+  /** The import's source is disabled. */
+  SourceDisabled = 'SOURCE_DISABLED',
+  /** No work carries the DOI. */
+  UnknownDoi = 'UNKNOWN_DOI',
+  /** No publication of the resolved work matches the ISBN or type. */
+  UnknownPublication = 'UNKNOWN_PUBLICATION',
+  /** No institution carries the ROR. */
+  UnknownRor = 'UNKNOWN_ROR',
+  /** A country was supplied for a mapping without `supports_country`. */
+  UnsupportedCountryDimension = 'UNSUPPORTED_COUNTRY_DIMENSION',
+  /** A ROR was supplied for a mapping without `supports_institution`. */
+  UnsupportedInstitutionDimension = 'UNSUPPORTED_INSTITUTION_DIMENSION',
+  /**
+   * An ISBN or publication type was supplied for a mapping without
+   * `supports_publication`.
+   */
+  UnsupportedPublicationDimension = 'UNSUPPORTED_PUBLICATION_DIMENSION',
+  /** The reporting grain is not in the mapping's `supported_grains`. */
+  UnsupportedReportingGrain = 'UNSUPPORTED_REPORTING_GRAIN',
+  /** `schema_version` was not exactly `thoth-normalized-metrics/1`. */
+  UnsupportedSchemaVersion = 'UNSUPPORTED_SCHEMA_VERSION'
+}
+
+/** The durable classification of one submitted observation */
+export type MetricIngestionRowResult = {
+  __typename?: 'MetricIngestionRowResult';
+  /** The observation's zero-based position in the batch */
+  batchRowIndex: Scalars['Int']['output'];
+  /** How the observation related to canonical state */
+  classification: MetricRecordProvenanceClassification;
+  /** The observation's canonical content hash, if formed */
+  contentHash?: Maybe<Scalars['String']['output']>;
+  /** The observation's canonical identity hash, if formed */
+  identityHash?: Maybe<Scalars['String']['output']>;
+  /** The stable reason for a CONFLICT or REJECTED observation; null otherwise */
+  reasonCode?: Maybe<MetricIngestionErrorCode>;
+  /** Thoth ID of the canonical record the observation relates to, if any */
+  recordId?: Maybe<Scalars['Uuid']['output']>;
+};
+
+/** The known total of one institution for one platform and measure over the requested range */
+export type MetricInstitutionTotal = {
+  __typename?: 'MetricInstitutionTotal';
+  institutionId: Scalars['Uuid']['output'];
+  /** The institution's current Thoth name */
+  institutionName: Scalars['String']['output'];
+  measureId: Scalars['Uuid']['output'];
+  platformId: Scalars['Uuid']['output'];
+  /** The institution's current ROR identifier, if Thoth records one */
+  ror?: Maybe<Scalars['Ror']['output']>;
+  /** The exact sum of the projected values reported for the institution */
+  value: Scalars['BigInt']['output'];
+};
+
+/** A quantity that can be measured. Administered through the protected superuser-only metric measure operations */
+export type MetricMeasure = {
+  __typename?: 'MetricMeasure';
+  /** Whether the measure's values may be summed across time */
+  additiveAcrossTime: Scalars['Boolean']['output'];
+  /** Whether the measure's values may be summed across works */
+  additiveAcrossWorks: Scalars['Boolean']['output'];
+  /** Whether the measure may carry negative values */
+  allowNegative: Scalars['Boolean']['output'];
+  /** The semantic family of the measure */
+  category: MetricMeasureCategory;
+  /** Stable code identifying the measure. Matched exactly: it is never trimmed, case-folded or otherwise normalised */
+  code: Scalars['String']['output'];
+  /** Date and time at which the measure record was created */
+  createdAt: Scalars['Timestamp']['output'];
+  /** Definition of exactly what the measure counts */
+  definition: Scalars['String']['output'];
+  /** Human-readable name of the measure */
+  displayName: Scalars['String']['output'];
+  /** Whether the measure is currently enabled */
+  enabled: Scalars['Boolean']['output'];
+  /** Thoth ID of the metric measure */
+  measureId: Scalars['Uuid']['output'];
+  /** The measure's declared current baseline methodology, if any. This does not replace per-import or per-observation methodology provenance */
+  methodologyVersion?: Maybe<Scalars['String']['output']>;
+  /** Whether the measure may be shown publicly */
+  publicVisibility: Scalars['Boolean']['output'];
+  /** The unit in which the measure's values are expressed */
+  unit: MetricMeasureUnit;
+  /** Date and time at which the measure record was last updated */
+  updatedAt: Scalars['Timestamp']['output'];
+};
+
+/** The semantic family of a measure */
+export enum MetricMeasureCategory {
+  /** Sales activity, which may permit signed integer units */
+  Sales = 'SALES',
+  /** Observed usage activity */
+  Usage = 'USAGE'
+}
+
+/** The unit in which a measure's values are expressed */
+export enum MetricMeasureUnit {
+  /** A dimensionless integer count */
+  Count = 'COUNT'
+}
+
+/** What one recomputation of a publisher's native-month projection did */
+export type MetricNativeMonthRecomputeResult = {
+  __typename?: 'MetricNativeMonthRecomputeResult';
+  /** How many native-month projection rows the recomputation wrote */
+  rows: Scalars['Int']['output'];
+  /** How many works under the publisher's imprints were recomputed */
+  works: Scalars['Int']['output'];
+};
+
+/** The source manifest digests one claimed checkpoint has accepted: at most 64 periods, oldest first */
+export type MetricPeriodManifestCursor = {
+  __typename?: 'MetricPeriodManifestCursor';
+  /** The retained periods, strictly ascending by periodStart */
+  entries: Array<MetricPeriodManifestCursorEntry>;
+  /** The cursor representation. Always "thoth-period-manifest-cursor/1" */
+  schemaVersion: Scalars['String']['output'];
+};
+
+/** The manifest digest accepted for one period */
+export type MetricPeriodManifestCursorEntry = {
+  __typename?: 'MetricPeriodManifestCursorEntry';
+  /** SHA-256 of the deterministic source manifest a successful import recorded for the period: 64 lowercase hexadecimal characters */
+  manifestDigest: Scalars['String']['output'];
+  /** First day of the period */
+  periodStart: Scalars['Date']['output'];
+};
+
+/** A service on which measured activity occurred. Administered through the protected superuser-only metric platform operations */
+export type MetricPlatform = {
+  __typename?: 'MetricPlatform';
+  /** Stable code identifying the platform. Matched exactly: it is never trimmed, case-folded or otherwise normalised */
+  code: Scalars['String']['output'];
+  /** Date and time at which the platform record was created */
+  createdAt: Scalars['Timestamp']['output'];
+  /** Human-readable name of the platform */
+  displayName: Scalars['String']['output'];
+  /** Whether the platform is currently enabled */
+  enabled: Scalars['Boolean']['output'];
+  /** Who operates and controls the platform */
+  ownershipClass: MetricPlatformOwnershipClass;
+  /** Thoth ID of the metric platform */
+  platformId: Scalars['Uuid']['output'];
+  /** Optional public-facing description of the platform */
+  publicDescription?: Maybe<Scalars['String']['output']>;
+  /** Date and time at which the platform record was last updated */
+  updatedAt: Scalars['Timestamp']['output'];
+};
+
+/** Which measure a platform supports, at which reporting grains and with which dimensions. Administered through the protected superuser-only metric platform measure operations */
+export type MetricPlatformMeasure = {
+  __typename?: 'MetricPlatformMeasure';
+  /** Whether Thoth collects the measure directly from the platform. This is configuration only: changing it starts, stops and schedules nothing */
+  directCollection: Scalars['Boolean']['output'];
+  /** Whether the mapping is currently enabled */
+  enabled: Scalars['Boolean']['output'];
+  /** Thoth ID of the mapped measure */
+  measureId: Scalars['Uuid']['output'];
+  /** Thoth ID of the mapped platform */
+  platformId: Scalars['Uuid']['output'];
+  /** Thoth ID of the platform/measure mapping */
+  platformMeasureId: Scalars['Uuid']['output'];
+  /** The distinct reporting grains at which the platform reports the measure, in their persisted order */
+  supportedGrains: Array<MetricReportingGrain>;
+  /** Whether the platform reports the measure broken down by country */
+  supportsCountry: Scalars['Boolean']['output'];
+  /** Whether the platform reports the measure broken down by institution */
+  supportsInstitution: Scalars['Boolean']['output'];
+  /** Whether the platform reports the measure broken down by publication */
+  supportsPublication: Scalars['Boolean']['output'];
+};
+
+/** Who operates and controls a metric platform */
+export enum MetricPlatformOwnershipClass {
+  /** A third party operates the platform */
+  External = 'EXTERNAL',
+  /** A publisher controls the platform and reports its activity */
+  PublisherControlled = 'PUBLISHER_CONTROLLED',
+  /** Thoth itself operates the platform and its measurement */
+  ThothManaged = 'THOTH_MANAGED'
+}
+
+/** How one normalized source row related to canonical metric state */
+export enum MetricRecordProvenanceClassification {
+  /** The row disagreed with canonical state without authority to revise it */
+  Conflict = 'CONFLICT',
+  /** The row repeated content already held for the canonical record */
+  Duplicate = 'DUPLICATE',
+  /** The row was refused, so it produced no canonical record */
+  Rejected = 'REJECTED',
+  /** The row supplied an authorized correction to the canonical record */
+  Revision = 'REVISION',
+  /** The row won first arrival and established the canonical record value */
+  Winner = 'WINNER'
+}
+
+/** The reporting grain at which a platform reports a measure */
+export enum MetricReportingGrain {
+  /** One calendar day */
+  Day = 'DAY',
+  /** One calendar month */
+  Month = 'MONTH',
+  /** One calendar quarter (January to March, April to June, July to September, October to December) */
+  Quarter = 'QUARTER',
+  /** The source's own reporting period */
+  ReportingPeriod = 'REPORTING_PERIOD'
+}
+
+/** One rollup delta granted by a claim, together with the batch claim it was granted under. */
+export type MetricRollupDeltaClaim = {
+  __typename?: 'MetricRollupDeltaClaim';
+  /** Present this token to apply the batch. Every row of one claim carries the same token, and it is returned only here */
+  claimToken: Scalars['Uuid']['output'];
+  /** Thoth ID of the claimed rollup delta */
+  deltaId: Scalars['Uuid']['output'];
+  /** When this claim's lease expires. After that the batch is reclaimable and this token can no longer apply it */
+  leaseExpiresAt: Scalars['Timestamp']['output'];
+  /** The delta's immutable work-day progress position, as a decimal string. Positions are contiguous from 1 and are never reused */
+  sequence: Scalars['String']['output'];
+};
+
+/** Bounded verification counts for one derived rollup projection family, monthly or yearly: the rows the work-day projection implies, the rows the table holds, and how many logical identities are missing, extra or mismatched between them. */
+export type MetricRollupMonthProjectionVerification = {
+  __typename?: 'MetricRollupMonthProjectionVerification';
+  /** How many rows the projection table actually holds, as a decimal string */
+  actualRows: Scalars['String']['output'];
+  /** How many rows the independently derived expected state contains, as a decimal string */
+  expectedRows: Scalars['String']['output'];
+  /** Table rows whose logical identity is absent from the expected state, as a decimal string */
+  extraRows: Scalars['String']['output'];
+  /** Logical identities present on both sides whose value, dependency flag, ambiguity flag or watermark differs, as a decimal string */
+  mismatchedRows: Scalars['String']['output'];
+  /** Expected logical identities absent from the table, as a decimal string */
+  missingRows: Scalars['String']['output'];
+};
+
+/** The answer to one advance request: whether this request committed a build step or a verify page, and the run as it now stands. */
+export type MetricRollupMonthRebuildAdvance = {
+  __typename?: 'MetricRollupMonthRebuildAdvance';
+  /** True when this request committed one step or page; false when the run was terminal or its step count was not the expected one, in which case nothing was written */
+  advanced: Scalars['Boolean']['output'];
+  /** The run as it now stands */
+  run: MetricRollupMonthRebuildRun;
+};
+
+/** The progress of a REBUILD run's build phase: counts and the first and last durable rollup frontiers a committed build step saw. */
+export type MetricRollupMonthRebuildBuildProgress = {
+  __typename?: 'MetricRollupMonthRebuildBuildProgress';
+  /** The durable rollup frontier the first committed build step saw, as a decimal string; null before the first step */
+  firstAppliedThroughSequence?: Maybe<Scalars['String']['output']>;
+  /** Extra rows the build steps' verifications found before replacing their ranges, summed over the six families, as a decimal string */
+  foundExtraRows: Scalars['String']['output'];
+  /** Mismatched rows the build steps' verifications found before replacing their ranges, summed over the six families, as a decimal string */
+  foundMismatchedRows: Scalars['String']['output'];
+  /** Missing rows the build steps' verifications found before replacing their ranges, summed over the six families, as a decimal string */
+  foundMissingRows: Scalars['String']['output'];
+  /** The durable rollup frontier the last committed build step saw, as a decimal string; null before the first step */
+  lastAppliedThroughSequence?: Maybe<Scalars['String']['output']>;
+  /** Month keys that committed build steps covered, as a decimal string */
+  monthKeys: Scalars['String']['output'];
+  /** Committed build steps that replaced their range because it was not exact, as a decimal string */
+  replacedSteps: Scalars['String']['output'];
+  /** Committed build steps, as a decimal string */
+  steps: Scalars['String']['output'];
+  /** Units (work, calendar year) with work-day rows that committed build steps covered, as a decimal string */
+  units: Scalars['String']['output'];
+  /** Work-day rows that committed build steps covered, as a decimal string */
+  workDayRows: Scalars['String']['output'];
+};
+
+/** Per-family verification counts of a resumable monthly rebuild run, one entry per derived rollup projection family, each summed over the run's verify pages. */
+export type MetricRollupMonthRebuildFamilies = {
+  __typename?: 'MetricRollupMonthRebuildFamilies';
+  /** The monthly ambiguity family (metric_rollup_work_month_ambiguity) */
+  ambiguity: MetricRollupMonthProjectionVerification;
+  /** The monthly country family (metric_rollup_work_country_month) */
+  country: MetricRollupMonthProjectionVerification;
+  /** The yearly country family (metric_rollup_work_country_year) */
+  countryYear: MetricRollupMonthProjectionVerification;
+  /** The monthly institution family (metric_rollup_work_institution_month) */
+  institution: MetricRollupMonthProjectionVerification;
+  /** The yearly institution family (metric_rollup_work_institution_year) */
+  institutionYear: MetricRollupMonthProjectionVerification;
+  /** The monthly total family (metric_rollup_work_month) */
+  total: MetricRollupMonthProjectionVerification;
+};
+
+/** What a resumable monthly rebuild run does */
+export enum MetricRollupMonthRebuildMode {
+  /** Build, replacing only the ranges an independent verification finds inexact, then verify every range */
+  Rebuild = 'REBUILD',
+  /** Verify every range only. Never writes a projection row */
+  Verify = 'VERIFY'
+}
+
+/** The receipt of one derived-projection rebuild request: the six-family verification the transaction committed with, and whether the four monthly and two yearly projection tables were replaced to reach it. */
+export type MetricRollupMonthRebuildResult = {
+  __typename?: 'MetricRollupMonthRebuildResult';
+  /** False when all six derived projection families were already exact at the pinned frontier and no projection replacement occurred; true when the four monthly and two yearly derived projection tables were replaced and the six-family verification was exact before commit */
+  rebuilt: Scalars['Boolean']['output'];
+  /** The exact six-family verification, independently derived from the work-day projection, that the transaction committed with */
+  verification: MetricRollupMonthVerification;
+};
+
+/** One resumable monthly rebuild or verification run: its own id, mode, status, counts, frontiers and timestamps. No cursor, work, platform, measure or principal identity is exposed. */
+export type MetricRollupMonthRebuildRun = {
+  __typename?: 'MetricRollupMonthRebuildRun';
+  /** The build phase's progress; null for a VERIFY run */
+  build?: Maybe<MetricRollupMonthRebuildBuildProgress>;
+  /** When a REBUILD run's build phase reached its end and verification began; null otherwise */
+  buildCompletedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** When the run reached RECONCILED, VERIFIED or MISMATCHED, or was abandoned; null while it is open */
+  completedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** Whether the run builds and then verifies, or only verifies */
+  mode: MetricRollupMonthRebuildMode;
+  /** An estimate of the current phase's position from 0 to 1000, derived from the leading bits of the cursor's work id: 0 when the phase has not committed a step or page yet, and 1000 at RECONCILED, VERIFIED and MISMATCHED. Never a count */
+  positionPermille: Scalars['Int']['output'];
+  /** The run's own id */
+  runId: Scalars['Uuid']['output'];
+  /** The durable rollup frontier when the run was started, as a decimal string */
+  startAppliedThroughSequence: Scalars['String']['output'];
+  /** When the run was started */
+  startedAt: Scalars['Timestamp']['output'];
+  /** The run's current status */
+  status: MetricRollupMonthRebuildStatus;
+  /** Committed build steps plus committed verify pages, as a decimal string. Pass it as expectedStepCount to advance the run */
+  stepCount: Scalars['String']['output'];
+  /** When the run row last changed */
+  updatedAt: Scalars['Timestamp']['output'];
+  /** The verify phase's progress */
+  verify: MetricRollupMonthRebuildVerifyProgress;
+};
+
+/** Where a resumable monthly rebuild run is in its state machine */
+export enum MetricRollupMonthRebuildStatus {
+  /** Terminal: the caller abandoned the run */
+  Abandoned = 'ABANDONED',
+  /** Open: a REBUILD run is taking build steps */
+  Building = 'BUILDING',
+  /** Terminal: some verify page found a missing, extra or mismatched row */
+  Mismatched = 'MISMATCHED',
+  /** Terminal: every verify page was exact, all at one and the same recorded frontier */
+  Reconciled = 'RECONCILED',
+  /** Terminal: every verify page was exact, but the frontier moved between pages. Health evidence only, never activation evidence */
+  Verified = 'VERIFIED',
+  /** Open: the run is taking verify pages */
+  Verifying = 'VERIFYING'
+}
+
+/** The progress of a run's verify phase: counts, the first and last durable rollup frontiers a committed verify page saw, and the per-family counts summed over pages. */
+export type MetricRollupMonthRebuildVerifyProgress = {
+  __typename?: 'MetricRollupMonthRebuildVerifyProgress';
+  /** The per-family counts of every committed verify page. The expected and actual row totals are sums over pages: when pages saw different frontiers, those sums are not a snapshot total */
+  counts: MetricRollupMonthRebuildFamilies;
+  /** The durable rollup frontier the first committed verify page saw, as a decimal string; null before the first page */
+  firstAppliedThroughSequence?: Maybe<Scalars['String']['output']>;
+  /** The durable rollup frontier the last committed verify page saw, as a decimal string; null before the first page */
+  lastAppliedThroughSequence?: Maybe<Scalars['String']['output']>;
+  /** Month keys that committed verify pages covered, as a decimal string */
+  monthKeys: Scalars['String']['output'];
+  /** Committed verify pages, as a decimal string */
+  pages: Scalars['String']['output'];
+  /** True when both verify frontiers are set and equal: every committed page saw the same durable rollup frontier */
+  singleFrontier: Scalars['Boolean']['output'];
+  /** Units (work, calendar year) with work-day rows that committed verify pages covered, as a decimal string */
+  units: Scalars['String']['output'];
+  /** Work-day rows that committed verify pages covered, as a decimal string */
+  workDayRows: Scalars['String']['output'];
+};
+
+/** One coherent verification of the six derived rollup projection families (monthly total, monthly country, monthly institution, monthly ambiguity, yearly country, yearly institution) against the state independently derived from the work-day projection at one durable rollup frontier. */
+export type MetricRollupMonthVerification = {
+  __typename?: 'MetricRollupMonthVerification';
+  /** Verification of the sparse monthly ambiguity state (monthly family) */
+  ambiguity: MetricRollupMonthProjectionVerification;
+  /** The durable frontier W the verification was taken at, as a decimal string */
+  appliedThroughSequence: Scalars['String']['output'];
+  /** Verification of the resolved monthly per-country projection (monthly family) */
+  country: MetricRollupMonthProjectionVerification;
+  /** Verification of the derived yearly per-country projection (yearly family): calendar-year regrouping of the resolved monthly country rows, compared against the yearly state independently derived from the work-day projection */
+  countryYear: MetricRollupMonthProjectionVerification;
+  /** Verification of the resolved monthly per-institution projection (monthly family) */
+  institution: MetricRollupMonthProjectionVerification;
+  /** Verification of the derived yearly per-institution projection (yearly family): calendar-year regrouping of the resolved monthly institution rows, compared against the yearly state independently derived from the work-day projection */
+  institutionYear: MetricRollupMonthProjectionVerification;
+  /** True only when all six projection families have zero missing, extra and mismatched rows and no derived monthly or yearly row is watermarked above the frontier */
+  matches: Scalars['Boolean']['output'];
+  /** The greatest work-day row watermark, as a decimal string, or null when the work-day projection is empty. It is never above the frontier in a returned verification */
+  maxWorkDayWatermark?: Maybe<Scalars['String']['output']>;
+  /** The next work-day position to be allocated, as a decimal string. nextSequence - 1 above appliedThroughSequence is ordinary pending rollup lag, not projection corruption */
+  nextSequence: Scalars['String']['output'];
+  /** How many distinct (work, platform, measure, month) keys the work-day projection represents, as a decimal string */
+  representedMonthKeyCount: Scalars['String']['output'];
+  /** Verification of the resolved monthly total projection (monthly family) */
+  total: MetricRollupMonthProjectionVerification;
+  /** When the current frontier was established */
+  watermarkAt: Scalars['Timestamp']['output'];
+  /** How many work-day projection rows exist, as a decimal string */
+  workDayRowCount: Scalars['String']['output'];
+};
+
+/** The durable safe boundary of applied rollup progress. */
+export type MetricRollupWatermark = {
+  __typename?: 'MetricRollupWatermark';
+  /** Every work-day rollup position up to and including this one has been applied, as a decimal string. It never moves backwards and never crosses an unapplied position */
+  appliedThroughSequence: Scalars['String']['output'];
+  /** When the current boundary was established. This is a fact about the boundary, not a claim that every canonical row has been projected */
+  watermarkAt: Scalars['Timestamp']['output'];
+};
+
+/** Which works a Metrics dashboard describes, resolved through current Thoth metadata before any Metrics value is read. Values within one list are alternatives (OR); different lists must all match (AND). An omitted or empty optional list does not restrict the works. Duplicate values and unknown IDs are rejected, never discarded; a known ID that matches none of the other selected works is valid and may leave no works */
+export type MetricSelectorInput = {
+  /** Thoth IDs of at most 50 institutions. A work matches when one of its contributions is affiliated with a selected institution */
+  affiliationInstitutionIds?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** Thoth IDs of at most 50 institutions. A work matches when it records funding from a selected institution */
+  fundingInstitutionIds?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** Thoth IDs of at most 50 imprints the works must belong to */
+  imprintIds?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** Whether the selected workIds also select the book chapters whose current is-child-of parent is one of them. Omitted or false selects exactly the listed works. Without workIds it has no effect, because every work is then selected already. The chapters must still belong to the selected publishers and satisfy every other list */
+  includeChapters?: InputMaybe<Scalars['Boolean']['input']>;
+  /** At most 50 languages. A work matches when any of its language records carries a selected language */
+  languages?: InputMaybe<Array<LanguageCode>>;
+  /** Thoth IDs of one to 100 publishers whose works to describe. Every selected publisher must exist and be entitled to the Metrics dashboard; otherwise the whole request is refused, never served for a subset */
+  publisherIds?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** Thoth IDs of at most 50 series. A work matches when it is issued in a selected series, or when it is a book chapter whose parent work is */
+  seriesIds?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** Thoth IDs of at most 500 works */
+  workIds?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+  /** At most 50 work types the works must have */
+  workTypes?: InputMaybe<Array<WorkType>>;
+};
+
+/** An acquisition route through which metric data arrives. Administered through the protected superuser-only metric source operations */
+export type MetricSource = {
+  __typename?: 'MetricSource';
+  /** How metric data arrives from the source. Immutable after creation */
+  acquisitionType: MetricSourceAcquisitionType;
+  /** Stable code identifying the source. Matched exactly: it is never trimmed, case-folded or otherwise normalised */
+  code: Scalars['String']['output'];
+  /** Default number of days after a period before it is treated as final, if set */
+  defaultFinalizationDelayDays?: Maybe<Scalars['Int']['output']>;
+  /** Default number of days to look back when collecting, if set */
+  defaultLookbackDays?: Maybe<Scalars['Int']['output']>;
+  /** The key of the Thoth-side driver for a DRIVER source, stored exactly as supplied; null for every other acquisition type. Immutable after creation */
+  driverKey?: Maybe<Scalars['String']['output']>;
+  /** Whether the source is currently enabled */
+  enabled: Scalars['Boolean']['output'];
+  /** Thoth ID of the metric source */
+  sourceId: Scalars['Uuid']['output'];
+};
+
+/** One concrete account or partition of a metric source, routed to the platform on which its activity was observed. Administered through the protected superuser-only metric source account operations */
+export type MetricSourceAccount = {
+  __typename?: 'MetricSourceAccount';
+  /** Globally unique stable code identifying the account. Matched exactly: it is never trimmed, case-folded or otherwise normalised */
+  code: Scalars['String']['output'];
+  /** The account's closed typed configuration, decoded from its stored canonical value. A stored value outside the supported representations is never exposed */
+  configuration: MetricSourceAccountConfiguration;
+  /** Whether the account is currently enabled */
+  enabled: Scalars['Boolean']['output'];
+  /** Thoth ID of the publisher the account is expected to report for, if pinned. Immutable */
+  expectedPublisherId?: Maybe<Scalars['Uuid']['output']>;
+  /** The source-side account or partition identifier, unique within the source. Immutable */
+  externalKey: Scalars['String']['output'];
+  /** Thoth ID of the platform on which the account's activity was observed. Immutable */
+  platformId: Scalars['Uuid']['output'];
+  /** Thoth ID of the metric source account */
+  sourceAccountId: Scalars['Uuid']['output'];
+  /** Thoth ID of the account's metric source. Immutable */
+  sourceId: Scalars['Uuid']['output'];
+  /** The account's succession label, if any. Accounts of one publisher and platform that share a label collect one source of traffic and stand in for each other inside their windows */
+  succession?: Maybe<Scalars['String']['output']>;
+  /** First day on which the account's coverage no longer counts, if its window is bounded there */
+  windowEnd?: Maybe<Scalars['Date']['output']>;
+  /** First day on which the account's coverage counts, if its window is bounded there. A window limits only which days the account's coverage counts for; it restricts no collection and never hides a value */
+  windowStart?: Maybe<Scalars['Date']['output']>;
+};
+
+/** The closed typed configuration of a metric source account, decoded from its stored canonical value */
+export type MetricSourceAccountConfiguration = {
+  __typename?: 'MetricSourceAccountConfiguration';
+  cloudfrontLegacyS3?: Maybe<MetricCloudFrontLegacyS3Configuration>;
+  kind: MetricSourceAccountConfigurationKind;
+};
+
+/** Closed tagged metric source account configuration. EMPTY must carry no cloudfrontLegacyS3 payload; CLOUDFRONT_LEGACY_S3_V1 requires one. No other representation exists */
+export type MetricSourceAccountConfigurationInput = {
+  cloudfrontLegacyS3?: InputMaybe<MetricCloudFrontLegacyS3ConfigurationInput>;
+  kind: MetricSourceAccountConfigurationKind;
+};
+
+/** Which closed configuration representation a metric source account carries */
+export enum MetricSourceAccountConfigurationKind {
+  /** The cloudfront-source-account/1 routing configuration with LEGACY_S3 logging */
+  CloudfrontLegacyS3V1 = 'CLOUDFRONT_LEGACY_S3_V1',
+  /** No source-specific configuration; the stored value is the empty object */
+  Empty = 'EMPTY'
+}
+
+/** How metric data arrives from a source */
+export enum MetricSourceAcquisitionType {
+  /** An administrator imports the data */
+  AdminImport = 'ADMIN_IMPORT',
+  /** A Thoth-side driver collects the data from the source */
+  Driver = 'DRIVER',
+  /** The data arrives through OPERAS synchronization */
+  Operas = 'OPERAS',
+  /** A publisher uploads the data */
+  PublisherUpload = 'PUBLISHER_UPLOAD'
+}
+
+/** The collection progress of one metric source account partition */
+export type MetricSourceCheckpoint = {
+  __typename?: 'MetricSourceCheckpoint';
+  /** Latest completion time of an import recorded on the partition, if any */
+  lastCompletedAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** When a new import was last begun for the partition, if ever */
+  lastDiscoveredAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** Latest exclusive period end recorded as successfully and completely collected, if any. It never moves backwards */
+  lastSuccessfulPeriodEnd?: Maybe<Scalars['Date']['output']>;
+  /** When the current lease expires, if the partition is leased */
+  leaseExpiresAt?: Maybe<Scalars['Timestamp']['output']>;
+  /** The checkpoint partition */
+  partitionKey: Scalars['String']['output'];
+  /** Thoth ID of the checkpoint's metric source account */
+  sourceAccountId: Scalars['Uuid']['output'];
+  /** Thoth ID of the checkpoint */
+  sourceCheckpointId: Scalars['Uuid']['output'];
+  /** When the checkpoint was last changed */
+  updatedAt: Scalars['Timestamp']['output'];
+};
+
+/** One source account unit claimed for managed DRIVER collection, with the lease that authorizes its lifecycle */
+export type MetricSourceUnitClaim = {
+  __typename?: 'MetricSourceUnitClaim';
+  /** The claimed checkpoint, as it stands after the claim */
+  checkpoint: MetricSourceCheckpoint;
+  /** When the lease expires. After that the unit is reclaimable and this token authorizes nothing */
+  leaseExpiresAt: Scalars['Timestamp']['output'];
+  /** Present this token to every later lifecycle operation on the unit. It is returned only here */
+  leaseToken: Scalars['Uuid']['output'];
+  /** The checkpoint partition. Always "default"; fixed by Thoth */
+  partitionKey: Scalars['String']['output'];
+  /** The source manifests the checkpoint has accepted, by period, as decoded when the claim was granted. Null when none has been accepted. A period that is absent is unknown, never unchanged */
+  periodManifestCursor?: Maybe<MetricPeriodManifestCursor>;
+  /** Stable code of the claimed account's metric platform, copied from the enabled platform row the claim locked to decide eligibility */
+  platformCode: Scalars['String']['output'];
+  /** The claimed unit's metric source */
+  source: MetricSource;
+  /** The claimed metric source account */
+  sourceAccount: MetricSourceAccount;
+};
+
+/** One timeline bucket of one platform and measure */
+export type MetricTimeBucket = {
+  __typename?: 'MetricTimeBucket';
+  /** Day after the bucket, exclusive */
+  endDate: Scalars['Date']['output'];
+  measureId: Scalars['Uuid']['output'];
+  platformId: Scalars['Uuid']['output'];
+  /** First day of the bucket, inclusive */
+  startDate: Scalars['Date']['output'];
+  /** The exact sum of projected values in the bucket. "0" only when the whole bucket is completely covered with no outstanding rollup work or unresolved identifier evidence; null when no value is projected and zero cannot be justified */
+  value?: Maybe<Scalars['BigInt']['output']>;
+};
+
+/** The size of each timeline bucket in a Metrics dashboard */
+export enum MetricTimelineGrain {
+  /** Let Thoth choose the bucket size once the served platforms, measures and startDate are known: DAY when the served range is at most 366 days and its timeline fits, otherwise MONTH when its timeline fits, otherwise YEAR */
+  Auto = 'AUTO',
+  /** One bucket per calendar day of the requested range */
+  Day = 'DAY',
+  /** One bucket per calendar month, clipped to the requested range. Each bucket is the exact sum of the daily values it contains */
+  Month = 'MONTH',
+  /** One bucket per calendar quarter (January to March, April to June, July to September, October to December), clipped to the served range. Each bucket is the exact sum of the daily values it contains. AUTO never chooses it */
+  Quarter = 'QUARTER',
+  /** One bucket per calendar year, clipped to the served range. Each bucket is the exact sum of the daily values it contains */
+  Year = 'YEAR'
+}
+
+/** The total of one platform and measure over the requested range */
+export type MetricTotal = {
+  __typename?: 'MetricTotal';
+  measureId: Scalars['Uuid']['output'];
+  platformId: Scalars['Uuid']['output'];
+  /** The exact sum of projected values. "0" only when the whole range is completely covered with no outstanding rollup work or unresolved identifier evidence; null when no value is projected and zero cannot be justified */
+  value?: Maybe<Scalars['BigInt']['output']>;
+};
+
+/** One reason a Metrics dashboard response is partial */
+export type MetricWarning = {
+  __typename?: 'MetricWarning';
+  code: MetricWarningCode;
+  /** Fixed explanatory text */
+  message: Scalars['String']['output'];
+};
+
+/** Why a Metrics dashboard response is partial */
+export enum MetricWarningCode {
+  /** Some served platform, measure and day has partial coverage */
+  PartialCoverage = 'PARTIAL_COVERAGE',
+  /** Canonical changes affecting the served values are not yet projected */
+  RollupLag = 'ROLLUP_LAG',
+  /** Some served platform, measure and day has unknown coverage */
+  UnknownCoverage = 'UNKNOWN_COVERAGE',
+  /** Some source evidence in the served scope still has unresolved work identifiers */
+  UnresolvedIdentifiers = 'UNRESOLVED_IDENTIFIERS'
+}
+
+/** Public metrics for one work and its child works, read from one consistent database snapshot */
+export type MetricWidget = {
+  __typename?: 'MetricWidget';
+  /** The timestamp of the database transaction the response was read in */
+  asOf: Scalars['Timestamp']['output'];
+  /** The selected child works of the embedded work's publisher, together. Null for a chapter, or when no selected child work is served */
+  chapters?: Maybe<MetricWidgetSection>;
+  /** Day after the range, exclusive */
+  endDate: Scalars['Date']['output'];
+  /** How many selected child works are not served because another publisher owns them */
+  excludedChildCount: Scalars['Int']['output'];
+  /** Every measure served in either section, ordered by measure ID */
+  measures: Array<MetricWidgetMeasure>;
+  /** Every platform served in either section, ordered by platform ID */
+  platforms: Array<MetricWidgetPlatform>;
+  /** When the applied work-day frontier the response was read against was established */
+  rollupWatermark: Scalars['Timestamp']['output'];
+  /** First day served, inclusive: startDate when given, otherwise the first day of the earliest month with a served value in either section, or of the month before endDate when there is none */
+  startDate: Scalars['Date']['output'];
+  /** The embedded work only */
+  work: MetricWidgetSection;
+};
+
+/** The size of each timeline bucket in a widget response */
+export enum MetricWidgetGrain {
+  /** One bucket per calendar month of the served range */
+  Month = 'MONTH',
+  /** One bucket per calendar quarter, clipped to the served range. Each bucket is the exact sum of the daily values it contains. Like YEAR, it may omit startDate */
+  Quarter = 'QUARTER',
+  /** One bucket per calendar year, clipped to the served range. Each bucket is the exact sum of the daily values it contains */
+  Year = 'YEAR'
+}
+
+/** A public widget request: one work by DOI, optionally some of its child works, a range of whole calendar months, and a monthly, quarterly or yearly timeline */
+export type MetricWidgetInput = {
+  /** DOIs of at most 500 child works of the embedded work to serve, each at most once. Omitted or empty means every child work. Must be omitted or empty for a chapter */
+  chapterDois?: InputMaybe<Array<Scalars['Doi']['input']>>;
+  /** DOI of the embedded work, a book or a chapter. A bare 10.x/y DOI or a doi.org URL is accepted, case-insensitively */
+  doi: Scalars['Doi']['input'];
+  /** First day of the month after the range, exclusive, later than startDate and at most 366 days after today (UTC). A MONTH timeline may cover at most 12 months; a QUARTER or YEAR timeline has no maximum. When startDate is omitted, endDate must be after 2000-01-01 */
+  endDate: Scalars['Date']['input'];
+  /** First day of the range, inclusive: the first day of a month, on or after 2000-01-01. Required for a MONTH timeline; for a QUARTER or YEAR timeline it may be omitted to serve all history */
+  startDate?: InputMaybe<Scalars['Date']['input']>;
+  /** The size of each timeline bucket. Omitted or null means MONTH */
+  timelineGrain?: InputMaybe<MetricWidgetGrain>;
+};
+
+/** A measure served by a widget response */
+export type MetricWidgetMeasure = {
+  __typename?: 'MetricWidgetMeasure';
+  /** The measure's stable code */
+  code: Scalars['String']['output'];
+  /** What the measure counts */
+  definition: Scalars['String']['output'];
+  /** The measure's display name */
+  displayName: Scalars['String']['output'];
+  measureId: Scalars['Uuid']['output'];
+  /** The unit the measure's values are expressed in */
+  unit: MetricMeasureUnit;
+};
+
+/** Coverage of one platform and measure in one widget section */
+export type MetricWidgetPairCoverage = {
+  __typename?: 'MetricWidgetPairCoverage';
+  /** True only when every day of the served range has coverage that includes the country dimension. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  countryCoverage: Scalars['Boolean']['output'];
+  /** The last day of the unbroken run from the served startDate in which every day is completely covered and its values settled, or null when the first day is not. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  dataThrough?: Maybe<Scalars['Date']['output']>;
+  measureId: Scalars['Uuid']['output'];
+  platformId: Scalars['Uuid']['output'];
+  /** COMPLETE only when every day of the served range is completely covered, including by country; UNKNOWN when any day has no coverage; otherwise PARTIAL. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  status: MetricCoverageStatus;
+};
+
+/** A platform served by a widget response */
+export type MetricWidgetPlatform = {
+  __typename?: 'MetricWidgetPlatform';
+  /** The platform's stable code */
+  code: Scalars['String']['output'];
+  /** The platform's display name */
+  displayName: Scalars['String']['output'];
+  platformId: Scalars['Uuid']['output'];
+  /** The platform's public description, if it has one */
+  publicDescription?: Maybe<Scalars['String']['output']>;
+};
+
+/** Values and coverage of one widget section, for each platform and measure it serves */
+export type MetricWidgetSection = {
+  __typename?: 'MetricWidgetSection';
+  /** Known per-country totals over the served range for the served platforms and measures, ordered by platform ID, measure ID and country code. A country without a row is not a zero */
+  countries: Array<MetricCountryTotal>;
+  /** Coverage of each served platform and measure, ordered by platform ID and measure ID */
+  coverage: Array<MetricWidgetPairCoverage>;
+  /** The earliest per-pair dataThrough date, or null unless every served pair has one */
+  dataThrough?: Maybe<Scalars['Date']['output']>;
+  /** True when coverage is not complete for some served platform, measure and day, when some values may still change or be incomplete, or when nothing is served. With startDate omitted on a server that serves monthly Metrics, each platform and measure is judged from its own first evidence, not from the served startDate */
+  isPartial: Scalars['Boolean']['output'];
+  /** One bucket per calendar month, quarter or year, clipped to the served range for a quarter or year, for each served platform and measure, ordered by platform ID, measure ID and bucket start */
+  timeline: Array<MetricTimeBucket>;
+  /** One total per served platform and measure, ordered by platform ID and measure ID */
+  totals: Array<MetricTotal>;
+};
+
 export type MutationRoot = {
   __typename?: 'MutationRoot';
-  /** Cancel a pending or running distribution job. Superuser only. This does not undo any external delivery already performed. */
-  cancelDistributionJob: DistributionJob;
-  /** Claim a bounded batch of due distribution jobs. Requires the DISSEMINATION_WORKER role. */
-  claimDistributionJobs: Array<ClaimedDistributionJob>;
-  /** Record successful completion of a claimed distribution job. Requires the DISSEMINATION_WORKER role. */
-  completeDistributionJob: DistributionJob;
+  /** Abandon an open resumable monthly rebuild run. Requires the METRICS_INGEST_SERVICE role. The run becomes ABANDONED and keeps its position, counters and frontiers; a terminal run is returned unchanged. The projection tables stay exactly as the committed steps left them, each committed range exact. */
+  abandonMetricRollupMonthRebuild: MetricRollupMonthRebuildRun;
+  /** Advance a resumable monthly rebuild run by one bounded step or page that commits on its own. Requires the METRICS_INGEST_SERVICE role. While BUILDING, a step verifies its range of units and, only if the range is not exact, replaces exactly that range with the rollup completion's own recomputation and verifies it again before commit; while VERIFYING, a page verifies its range in one snapshot and writes only the run. A step or page commits only while the run still has exactly expectedStepCount; a terminal or stale request returns advanced: false with the run unchanged, so a retry after a lost response is safe. METRIC_REBUILD_RETRYABLE means nothing was committed and the same request may be retried after a back-off; METRIC_REBUILD_BLOCKED means nothing was committed and the refusal will repeat until a separately authorized repair. */
+  advanceMetricRollupMonthRebuild: MetricRollupMonthRebuildAdvance;
+  /** Begin, or return the running, citation refresh of a claimed citation source account. Requires the METRICS_INGEST_SERVICE role. A refresh still running under an earlier, expired claim is set FAILED first. Repeating the call under the same claim returns the same refresh. */
+  beginCitationRefresh: CitationRefresh;
+  /** Create, or return the existing, managed DRIVER metric import for one upstream report of a claimed source account. Requires the METRICS_INGEST_SERVICE role. The source account, publisher and platform come from canonical Thoth configuration, never from the caller. Repeating the same request returns the same import in its current state; a request for the same upstream report with different values changes nothing and is refused. */
+  beginMetricImport: MetricImport;
+  /** Cancel an async job before its effect started, in the states its kind allows; a running or waiting job whose effect started is stopped and moves to RECONCILIATION_REQUIRED instead. Superuser only. The decision, a refusal included, is recorded and returned as data */
+  cancelAsyncJob: AsyncJobCommandResult;
+  /** Claim async jobs that require reconciliation, as their reconciler. Requires the DISSEMINATION_WORKER role, and every requested kind this server knows must be one that role reconciles, or nothing is claimed. It shares the one claim a request may run with claimAsyncJobs */
+  claimAsyncJobReconciliations?: Maybe<AsyncJobClaimResult>;
+  /** Claim ready async jobs of the requested kinds and payload versions. Requires the DISSEMINATION_WORKER role, and every requested kind this server knows must be one that role executes, or nothing is claimed. A request claims at most once: a later claim field with the same field name and arguments returns the same result, and any other is refused with ASYNC_JOB_DUPLICATE_CLAIM, so send a claim as the only field of its request */
+  claimAsyncJobs?: Maybe<AsyncJobClaimResult>;
+  /** Claim the contiguous run of work-day rollup deltas that begins at the durable applied-through frontier, for up to 900 seconds. Requires the METRICS_INGEST_SERVICE role. The limit must be between 1 and 50 inclusive. Every returned row carries the same batch claim token. An empty result means the frontier is exhausted or is currently held by another live claim; the protocol never skips a held or missing position. */
+  claimMetricRollupDeltas: Array<MetricRollupDeltaClaim>;
+  /** Claim up to 50 units of one managed DRIVER metric source, each leased under a fresh token. Requires the METRICS_INGEST_SERVICE role. A unit is one enabled, correctly configured source account whose publisher holds the METRICS_COLLECT capability; its default checkpoint is created on first claim. A unit already leased by a live claim is skipped. An empty result means nothing is claimable now. */
+  claimMetricSourceUnits: Array<MetricSourceUnitClaim>;
+  /** Complete a claimed job with its evidence. The returned status is SUCCEEDED, or RECONCILIATION_REQUIRED when evidence given after the effect started cannot be recorded. Requires the DISSEMINATION_WORKER role and the current claim token */
+  completeAsyncJob: AsyncJob;
+  /** Complete a running citation refresh. Requires the METRICS_INGEST_SERVICE role. All withdrawal happens here: for each work that was matched, fully enumerated and passes the server guard, active links not seen in this refresh are withdrawn. Releases the claim. A repeated call is refused as a stale claim. */
+  completeCitationRefresh: CitationRefresh;
   /** Complete a file upload, validate it, and promote it to its final DOI-based location. */
   completeFileUpload: File;
+  /** Complete a claimed metric import once every expected batch is committed. Requires the METRICS_INGEST_SERVICE role. The terminal status is derived from the committed batch outcomes: COMPLETED when no observation was rejected or conflicting, otherwise COMPLETED_WITH_ERRORS. Repeating the call returns the terminal import unchanged. */
+  completeMetricImport: MetricImport;
+  /** Apply one claimed rollup delta batch to the work-day projection and advance the durable watermark, in one transaction. Requires the METRICS_INGEST_SERVICE role. The batch is applied whole or not at all: any failure leaves the projection, every delta and the watermark unchanged. Repeating an already-applied token returns the current watermark without writing, so a completion that timed out after committing is safe to retry. A stale, foreign or reclaimed token changes nothing. */
+  completeMetricRollupDeltas: MetricRollupWatermark;
   /** Create a new abstract with the specified values */
   createAbstract: Abstract;
   /** Create a new additional resource with the specified values */
@@ -4663,6 +6624,16 @@ export type MutationRoot = {
   createLanguage: Language;
   /** Create a new location with the specified values */
   createLocation: Location;
+  /** Create a new metric measure with the specified values. Superuser only. The code is stored exactly as supplied and becomes the measure's stable identifier. Records one before/after audit entry atomically with the creation */
+  createMetricMeasure: MetricMeasure;
+  /** Create a new metric platform with the specified values. Superuser only. The code is stored exactly as supplied and becomes the platform's stable identifier. Records one before/after audit entry atomically with the creation. Creates no source, mapping or collection behaviour */
+  createMetricPlatform: MetricPlatform;
+  /** Create a new metric platform/measure mapping, referencing its platform and measure by their exact stable codes. Superuser only. Records one before/after audit entry atomically with the creation. Creating a mapping starts, schedules and enqueues no downstream activity of any kind */
+  createMetricPlatformMeasure: MetricPlatformMeasure;
+  /** Create a new metric source with the specified values. Superuser only. The code and driverKey are stored exactly as supplied; a DRIVER source requires a non-blank driverKey and every other acquisition type requires none. Records one before/after audit entry atomically with the creation. Creates no account, driver, checkpoint or collection behaviour */
+  createMetricSource: MetricSource;
+  /** Create a new metric source account, referencing its source and platform by their exact stable codes and supplying its closed typed configuration. Superuser only. Records one before/after audit entry atomically with the creation. Creating an account starts, schedules and collects nothing */
+  createMetricSourceAccount: MetricSourceAccount;
   /** Create a new price with the specified values */
   createPrice: Price;
   /** Create a new publication with the specified values */
@@ -4735,8 +6706,10 @@ export type MutationRoot = {
   deleteWorkFeaturedVideo: WorkFeaturedVideo;
   /** Delete a single work relation using its ID */
   deleteWorkRelation: WorkRelation;
-  /** Record failure of a claimed distribution job, optionally scheduling a retry. Requires the DISSEMINATION_WORKER role. */
-  failDistributionJob: DistributionJob;
+  /** Report a claimed job's failure. Before its effect started the job is retried or fails; after that it requires reconciliation, unless the absence of the effect is proven. Requires the DISSEMINATION_WORKER role and the current claim token */
+  failAsyncJob: AsyncJob;
+  /** Ingest one expected thoth-normalized-metrics/1 batch of a claimed metric import through the canonical ingestion coordinator. Requires the METRICS_INGEST_SERVICE role. Repeating a committed batch returns its committed outcome without writing again; reusing a batch key with a different payload is refused. */
+  ingestMetricBatch: MetricBatchResult;
   /** Start uploading a file for an additional resource. Supported resource types include AUDIO, VIDEO, IMAGE, DOCUMENT, DATASET, and SPREADSHEET. */
   initAdditionalResourceFileUpload: FileUploadResponse;
   /** Start uploading a front cover image for a given work. Front covers must be JPEG ('image/jpeg', '.jpg' or '.jpeg' filenames); the hosted cover is stored under a canonical '.jpg' key. Returns an upload session ID, a presigned S3 PUT URL, and required PUT headers. */
@@ -4745,6 +6718,12 @@ export type MutationRoot = {
   initPublicationFileUpload: FileUploadResponse;
   /** Start uploading a hosted featured video for a work. The uploaded file is promoted to a DOI-scoped resource path. */
   initWorkFeaturedVideoFileUpload: FileUploadResponse;
+  /** Record that the provider acknowledged a claimed job's external effect. Requires the DISSEMINATION_WORKER role and the current claim token */
+  markAsyncJobEffectConfirmed: AsyncJob;
+  /** Record that a claimed job's external effect is starting. The kind's effect window must remain on both the lease and the attempt's runtime deadline. Requires the DISSEMINATION_WORKER role and the current claim token */
+  markAsyncJobEffectStarted: AsyncJob;
+  /** Read one resumable monthly rebuild run, read-only. Requires the METRICS_INGEST_SERVICE role. With a runId it returns that run, or null. Without one it returns the open run when one exists, otherwise the run with the greatest startedAt (set when the run was started), or null. */
+  metricRollupMonthRebuildRun?: Maybe<MetricRollupMonthRebuildRun>;
   /** Change the ordering of an additional resource within a work */
   moveAdditionalResource: WorkResource;
   /** Change the ordering of an affiliation within a contribution */
@@ -4765,8 +6744,34 @@ export type MutationRoot = {
   moveSubject: Subject;
   /** Change the ordering of a work relation within a work */
   moveWorkRelation: WorkRelation;
-  /** Replace a publisher's complete desired service configuration under optimistic concurrency control. Superuser only. Newly activating an AUTOMATIC_PUSH destination also creates that activation's durable distribution job and targets atomically in the same transaction, while automatic distribution job creation is enabled; while it is disabled such a replacement fails and rolls back in full rather than committing the activation without its job. No other change creates a job, and this mutation performs no dissemination. */
+  /** Verify and, only if not already exact, rebuild one source account's derived coverage runs from raw coverage and terminal import evidence, in one all-or-nothing read-committed transaction beneath the source account row lock that every import terminalization of that account also takes. Requires the METRICS_INGEST_SERVICE role. An unknown source account is rejected before anything is read. An account whose runs independently verify exact is left untouched and returns rebuilt: false. Otherwise its runs are replaced and independently verified again; anything short of an exact match and any failure roll the whole rebuild back. Raw coverage, import, checkpoint and account rows are never modified. This is exceptional initial-population or repair maintenance, not a scheduled operation. */
+  rebuildMetricCoverageRuns: MetricCoverageRunRebuildResult;
+  /** Verify and, when required, rebuild all six derived rollup projection families from the work-day projection at the caller-pinned durable frontier, in one all-or-nothing transaction beneath the rollup state-row lock. Requires the METRICS_INGEST_SERVICE role. A frontier that no longer matches, a work-day row above the frontier, or more than 100000 represented month keys is rejected before any projection row is touched. State whose six families already verify exact is left untouched and returns rebuilt: false without projection writes. Otherwise exactly the four monthly and the two yearly tables are truncated, the monthly projections are replayed in chunks of at most 50 month keys, the yearly country and institution tables are then derived set-wise from the rebuilt monthly state, and all six families are independently verified again before commit; anything short of an exact match, any failure, and more than 120 seconds of server-side elapsed time roll the whole rebuild back. The frontier, the work-day projection, rollup deltas and canonical records are never modified. This is exceptional initial-population or repair maintenance, not a scheduled operation. */
+  rebuildMetricRollupMonths: MetricRollupMonthRebuildResult;
+  /** Recompute the native-month projection of every work now under a publisher's imprints from its canonical records, in chunks of at most 50 works, each its own transaction. Superuser only. It changes no canonical record, is idempotent, and runs beside ingestion and reads; a chunk that fails leaves the earlier chunks committed and exact, and is retried by calling it again */
+  recomputeMetricNativeMonths: MetricNativeMonthRecomputeResult;
+  /** Reconcile up to 50 due unresolved-DOI quarantine rows from current Thoth metadata. Requires exactly METRICS_INGEST_SERVICE. The caller supplies only a bounded limit; all row selection, retry state, authority, canonical identity and outcomes are server-owned. */
+  reconcileMetricIdentifierQuarantine: MetricIdentifierQuarantineReconciliationBatch;
+  /** Erase an async job's recorded diagnostics: the error details, provider references and evidence of its finished attempts, and a finished job's provider reference and checkpoint. An open attempt is left unchanged. Superuser only. The decision is recorded and returned as data */
+  redactAsyncJobDiagnostics: AsyncJobCommandResult;
+  /** Yield a claimed job before its effect started, without using its retry budget. Requires the DISSEMINATION_WORKER role and the current claim token */
+  releaseAsyncJob: AsyncJob;
+  /** Renew the lease of an execution or reconciliation claim. Requires the DISSEMINATION_WORKER role and the current claim token, and the lease must not have expired. The lease never passes the attempt's runtime deadline */
+  renewAsyncJobLease: AsyncJobLeaseRenewal;
+  /** Replace a publisher's complete desired service configuration under optimistic concurrency control. Superuser only. Newly activating an AUTOMATIC_PUSH destination is rejected and rolls back in full, because automatic distribution is not available yet. No change creates a job, and this mutation performs no dissemination. */
   replacePublisherServiceConfiguration: PublisherServiceConfiguration;
+  /** Resolve a claimed reconciliation with its evidence. An executor reconciler cannot accept a regression. Requires the DISSEMINATION_WORKER role and the current reconciliation claim token */
+  resolveAsyncJobReconciliation: AsyncJob;
+  /** Resolve an async job that requires reconciliation with one of its kind's staff outcomes and the evidence that outcome needs. Refused while an executor holds a live reconciliation claim. Superuser only. The decision, a refusal included, is recorded and returned as data */
+  resolveAsyncJobReconciliationAsStaff: AsyncJobCommandResult;
+  /** Create a new job retrying a FAILED or CANCELLED async job that provably wrote no effect, once per job and only where its kind allows. Superuser only. The decision, a refusal included, is recorded and returned as data, with the new job when applied */
+  retryAsyncJob: AsyncJobCommandResult;
+  /** Set or clear the public URL of a publisher's metrics dashboard. Superuser only. Pass null to clear; leaving the argument out is the same as null. The URL must be an https URL with a host, no user information, no whitespace or control characters, and at most 2048 characters; it is stored exactly as given. Setting it does not grant the METRICS_DASHBOARD capability, which comes from the subscription package alone. */
+  setPublisherMetricsDashboardUrl: Publisher;
+  /** Start one resumable monthly rebuild run: REBUILD builds the six derived rollup projection families range by range and then verifies them page by page, VERIFY only verifies them and never writes a projection row. Requires the METRICS_INGEST_SERVICE role. The run records the durable rollup frontier at its start and its durable position. At most one run is open: starting while one is open fails METRIC_REBUILD_RUN_OPEN. The caller drives every step with advanceMetricRollupMonthRebuild; Thoth never advances a run on its own. */
+  startMetricRollupMonthRebuild: MetricRollupMonthRebuildRun;
+  /** Commit one batch of a running citation refresh: at most 50 works, 2000 links and 1 MiB. Requires the METRICS_INGEST_SERVICE role. A batch only adds or updates links and never withdraws one. Repeating a committed batch returns its outcome; reusing a batch key with a different payload is refused. */
+  submitCitationBatch: CitationBatchResult;
   /** Update an existing abstract with the specified values */
   updateAbstract: Abstract;
   /** Update an existing additional resource with the specified values */
@@ -4799,6 +6804,20 @@ export type MutationRoot = {
   updateLanguage: Language;
   /** Update an existing location with the specified values */
   updateLocation: Location;
+  /** Replace a metric measure's mutable values, selected by its exact stable code. Superuser only. This is a complete replacement of displayName, publicVisibility, definition, methodologyVersion and enabled, not a partial patch; the code and the canonical semantic values category, unit, allowNegative, additiveAcrossTime and additiveAcrossWorks cannot be changed. A request that matches the stored values changes nothing, moves no timestamp and records no audit entry */
+  updateMetricMeasure: MetricMeasure;
+  /** Replace a metric platform's mutable values, selected by its exact stable code. Superuser only. This is a complete replacement of displayName, enabled and publicDescription, not a partial patch; the code and ownershipClass cannot be changed. A request that matches the stored values changes nothing, moves no timestamp and records no audit entry. Any real change records one before/after audit entry atomically */
+  updateMetricPlatform: MetricPlatform;
+  /** Replace a metric platform/measure mapping's mutable values, selected by the exact stable codes of its platform and measure. Superuser only. This is a complete replacement, not a partial patch; the mapped platform and measure cannot be changed. A request that matches the stored values changes nothing and records no audit entry. Changing directCollection enqueues, backfills and activates nothing */
+  updateMetricPlatformMeasure: MetricPlatformMeasure;
+  /** Replace a metric source's mutable values, selected by its exact stable code. Superuser only. This is a complete replacement of enabled, defaultLookbackDays and defaultFinalizationDelayDays, not a partial patch; the code, acquisitionType and driverKey cannot be changed. A request that matches the stored values changes nothing and records no audit entry. Any real change records one before/after audit entry atomically */
+  updateMetricSource: MetricSource;
+  /** Replace a metric source account's mutable values, selected by its exact stable code. Superuser only. This is a complete replacement of configuration and enabled, not a partial patch; the code, source, platform, externalKey and expectedPublisherId cannot be changed. A request that matches the stored values changes nothing and records no audit entry. An account whose stored configuration is outside the supported representations is neither updated nor audited */
+  updateMetricSourceAccount: MetricSourceAccount;
+  /** Replace a metric source account's coverage window and succession, selected by its exact stable code. Superuser only. This is a complete replacement of windowStart, windowEnd and succession, where null clears one; the window runs from windowStart inclusive to windowEnd exclusive, and the account's coverage counts only inside it. A window alone never lowers what a day requires, and accounts stand in for each other only inside a succession: a label that groups accounts of one publisher and platform only, asserting that they collect one source of traffic, so that on each day the members whose window contains it must together assert it. A request that matches the stored values changes nothing and records no audit entry, and any real change records one before/after audit entry atomically. An account whose stored configuration is outside the supported representations is neither updated nor audited */
+  updateMetricSourceAccountWindow: MetricSourceAccount;
+  /** Record a terminal metric import on its claimed source account checkpoint and release the claim. Requires the METRICS_INGEST_SERVICE role. Successful period progress advances only for a COMPLETED import with at least one coverage assertion, all of which cover exactly the import period completely; it never moves backwards. Repeating the call after the claim was released returns the recorded checkpoint without writing. */
+  updateMetricSourceCheckpoint: MetricSourceCheckpoint;
   /** Update an existing price with the specified values */
   updatePrice: Price;
   /** Update an existing publication with the specified values */
@@ -4819,26 +6838,82 @@ export type MutationRoot = {
   updateWorkFeaturedVideo: WorkFeaturedVideo;
   /** Update an existing work relation with the specified values */
   updateWorkRelation: WorkRelation;
+  /** Verify one strictly ascending page of source accounts' derived coverage runs against the runs independently derived from raw coverage and terminal import evidence, in one read-only repeatable-read snapshot. Requires the METRICS_INGEST_SERVICE role. Writes nothing and takes no row lock. afterSourceAccountId is an exclusive ordering boundary that need not name an existing account; omitting it starts at the beginning of the domain. The limit must be between 1 and 10 inclusive and is never clamped. Every page reports the complete source-account domain's count and fingerprint from its own snapshot, so one coherent full traversal sees the same two values on every page. Returns bounded counts only; a mismatch never triggers a rebuild by itself. */
+  verifyMetricCoverageRuns: MetricCoverageRunVerificationPage;
+  /** Verify the six derived rollup projection families (monthly total, monthly country, monthly institution, monthly ambiguity, yearly country, yearly institution) against the state independently derived from metric_rollup_work_day, in one read-only REPEATABLE READ snapshot. Requires the METRICS_INGEST_SERVICE role. Writes nothing and takes no row lock. Returns bounded counts per family and the frontier facts of the coherent snapshot; pending rollup lag above the frontier is reported as such and is not projection corruption. A mismatch never triggers a rebuild automatically. */
+  verifyMetricRollupMonths: MetricRollupMonthVerification;
+  /** Checkpoint a claimed job and yield it until resumeAt, keeping its targets held. If the job's waiting deadline has passed, it moves to RECONCILIATION_REQUIRED or FAILED instead, as the returned status shows. Requires the DISSEMINATION_WORKER role and the current claim token */
+  waitAsyncJob: AsyncJob;
 };
 
 
-export type MutationRootCancelDistributionJobArgs = {
-  data: CancelDistributionJobInput;
+export type MutationRootAbandonMetricRollupMonthRebuildArgs = {
+  input: AbandonMetricRollupMonthRebuildInput;
 };
 
 
-export type MutationRootClaimDistributionJobsArgs = {
-  data: ClaimDistributionJobsInput;
+export type MutationRootAdvanceMetricRollupMonthRebuildArgs = {
+  input: AdvanceMetricRollupMonthRebuildInput;
 };
 
 
-export type MutationRootCompleteDistributionJobArgs = {
-  data: CompleteDistributionJobInput;
+export type MutationRootBeginCitationRefreshArgs = {
+  input: BeginCitationRefreshInput;
+};
+
+
+export type MutationRootBeginMetricImportArgs = {
+  input: BeginMetricImportInput;
+};
+
+
+export type MutationRootCancelAsyncJobArgs = {
+  input: AsyncJobCommandInput;
+};
+
+
+export type MutationRootClaimAsyncJobReconciliationsArgs = {
+  input: ClaimAsyncJobsInput;
+};
+
+
+export type MutationRootClaimAsyncJobsArgs = {
+  input: ClaimAsyncJobsInput;
+};
+
+
+export type MutationRootClaimMetricRollupDeltasArgs = {
+  limit: Scalars['Int']['input'];
+};
+
+
+export type MutationRootClaimMetricSourceUnitsArgs = {
+  input: ClaimMetricSourceUnitsInput;
+};
+
+
+export type MutationRootCompleteAsyncJobArgs = {
+  input: CompleteAsyncJobInput;
+};
+
+
+export type MutationRootCompleteCitationRefreshArgs = {
+  input: CompleteCitationRefreshInput;
 };
 
 
 export type MutationRootCompleteFileUploadArgs = {
   data: CompleteFileUpload;
+};
+
+
+export type MutationRootCompleteMetricImportArgs = {
+  input: CompleteMetricImportInput;
+};
+
+
+export type MutationRootCompleteMetricRollupDeltasArgs = {
+  input: CompleteMetricRollupDeltasInput;
 };
 
 
@@ -4925,6 +7000,31 @@ export type MutationRootCreateLanguageArgs = {
 
 export type MutationRootCreateLocationArgs = {
   data: NewLocation;
+};
+
+
+export type MutationRootCreateMetricMeasureArgs = {
+  data: NewMetricMeasure;
+};
+
+
+export type MutationRootCreateMetricPlatformArgs = {
+  data: NewMetricPlatform;
+};
+
+
+export type MutationRootCreateMetricPlatformMeasureArgs = {
+  data: NewMetricPlatformMeasure;
+};
+
+
+export type MutationRootCreateMetricSourceArgs = {
+  data: NewMetricSource;
+};
+
+
+export type MutationRootCreateMetricSourceAccountArgs = {
+  data: NewMetricSourceAccount;
 };
 
 
@@ -5110,8 +7210,13 @@ export type MutationRootDeleteWorkRelationArgs = {
 };
 
 
-export type MutationRootFailDistributionJobArgs = {
-  data: FailDistributionJobInput;
+export type MutationRootFailAsyncJobArgs = {
+  input: FailAsyncJobInput;
+};
+
+
+export type MutationRootIngestMetricBatchArgs = {
+  input: IngestMetricBatchInput;
 };
 
 
@@ -5132,6 +7237,21 @@ export type MutationRootInitPublicationFileUploadArgs = {
 
 export type MutationRootInitWorkFeaturedVideoFileUploadArgs = {
   data: NewWorkFeaturedVideoFileUpload;
+};
+
+
+export type MutationRootMarkAsyncJobEffectConfirmedArgs = {
+  input: MarkAsyncJobEffectConfirmedInput;
+};
+
+
+export type MutationRootMarkAsyncJobEffectStartedArgs = {
+  input: AsyncJobClaimInput;
+};
+
+
+export type MutationRootMetricRollupMonthRebuildRunArgs = {
+  runId?: InputMaybe<Scalars['Uuid']['input']>;
 };
 
 
@@ -5195,8 +7315,74 @@ export type MutationRootMoveWorkRelationArgs = {
 };
 
 
+export type MutationRootRebuildMetricCoverageRunsArgs = {
+  sourceAccountId: Scalars['Uuid']['input'];
+};
+
+
+export type MutationRootRebuildMetricRollupMonthsArgs = {
+  input: RebuildMetricRollupMonthsInput;
+};
+
+
+export type MutationRootRecomputeMetricNativeMonthsArgs = {
+  publisherId: Scalars['Uuid']['input'];
+};
+
+
+export type MutationRootReconcileMetricIdentifierQuarantineArgs = {
+  limit: Scalars['Int']['input'];
+};
+
+
+export type MutationRootRedactAsyncJobDiagnosticsArgs = {
+  input: AsyncJobCommandInput;
+};
+
+
+export type MutationRootReleaseAsyncJobArgs = {
+  input: AsyncJobClaimInput;
+};
+
+
+export type MutationRootRenewAsyncJobLeaseArgs = {
+  input: RenewAsyncJobLeaseInput;
+};
+
+
 export type MutationRootReplacePublisherServiceConfigurationArgs = {
   data: ReplacePublisherServiceConfigurationInput;
+};
+
+
+export type MutationRootResolveAsyncJobReconciliationArgs = {
+  input: ResolveAsyncJobReconciliationInput;
+};
+
+
+export type MutationRootResolveAsyncJobReconciliationAsStaffArgs = {
+  input: ResolveAsyncJobReconciliationAsStaffInput;
+};
+
+
+export type MutationRootRetryAsyncJobArgs = {
+  input: AsyncJobCommandInput;
+};
+
+
+export type MutationRootSetPublisherMetricsDashboardUrlArgs = {
+  metricsDashboardUrl?: InputMaybe<Scalars['String']['input']>;
+  publisherId: Scalars['Uuid']['input'];
+};
+
+
+export type MutationRootStartMetricRollupMonthRebuildArgs = {
+  input: StartMetricRollupMonthRebuildInput;
+};
+
+
+export type MutationRootSubmitCitationBatchArgs = {
+  input: SubmitCitationBatchInput;
 };
 
 
@@ -5286,6 +7472,44 @@ export type MutationRootUpdateLocationArgs = {
 };
 
 
+export type MutationRootUpdateMetricMeasureArgs = {
+  data: PatchMetricMeasure;
+};
+
+
+export type MutationRootUpdateMetricPlatformArgs = {
+  data: PatchMetricPlatform;
+};
+
+
+export type MutationRootUpdateMetricPlatformMeasureArgs = {
+  data: PatchMetricPlatformMeasure;
+};
+
+
+export type MutationRootUpdateMetricSourceArgs = {
+  data: PatchMetricSource;
+};
+
+
+export type MutationRootUpdateMetricSourceAccountArgs = {
+  data: PatchMetricSourceAccount;
+};
+
+
+export type MutationRootUpdateMetricSourceAccountWindowArgs = {
+  code: Scalars['String']['input'];
+  succession?: InputMaybe<Scalars['String']['input']>;
+  windowEnd?: InputMaybe<Scalars['Date']['input']>;
+  windowStart?: InputMaybe<Scalars['Date']['input']>;
+};
+
+
+export type MutationRootUpdateMetricSourceCheckpointArgs = {
+  input: UpdateMetricSourceCheckpointInput;
+};
+
+
 export type MutationRootUpdatePriceArgs = {
   data: PatchPrice;
 };
@@ -5335,6 +7559,17 @@ export type MutationRootUpdateWorkFeaturedVideoArgs = {
 
 export type MutationRootUpdateWorkRelationArgs = {
   data: PatchWorkRelation;
+};
+
+
+export type MutationRootVerifyMetricCoverageRunsArgs = {
+  afterSourceAccountId?: InputMaybe<Scalars['Uuid']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type MutationRootWaitAsyncJobArgs = {
+  input: WaitAsyncJobInput;
 };
 
 /** Set of values required to define a new work's abstract */
@@ -5531,6 +7766,69 @@ export type NewLocation = {
   publicationId: Scalars['Uuid']['input'];
 };
 
+/** Values for a metric measure to be created. Superuser only */
+export type NewMetricMeasure = {
+  additiveAcrossTime: Scalars['Boolean']['input'];
+  additiveAcrossWorks: Scalars['Boolean']['input'];
+  allowNegative: Scalars['Boolean']['input'];
+  category: MetricMeasureCategory;
+  code: Scalars['String']['input'];
+  definition: Scalars['String']['input'];
+  displayName: Scalars['String']['input'];
+  enabled: Scalars['Boolean']['input'];
+  methodologyVersion?: InputMaybe<Scalars['String']['input']>;
+  publicVisibility: Scalars['Boolean']['input'];
+  unit: MetricMeasureUnit;
+};
+
+/** Values for a metric platform to be created. Superuser only */
+export type NewMetricPlatform = {
+  code: Scalars['String']['input'];
+  displayName: Scalars['String']['input'];
+  enabled: Scalars['Boolean']['input'];
+  ownershipClass: MetricPlatformOwnershipClass;
+  publicDescription?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Values for a metric platform/measure mapping to be created, referencing the platform and measure by their stable codes. Superuser only */
+export type NewMetricPlatformMeasure = {
+  directCollection: Scalars['Boolean']['input'];
+  enabled: Scalars['Boolean']['input'];
+  measureCode: Scalars['String']['input'];
+  platformCode: Scalars['String']['input'];
+  supportedGrains: Array<MetricReportingGrain>;
+  supportsCountry: Scalars['Boolean']['input'];
+  supportsInstitution: Scalars['Boolean']['input'];
+  supportsPublication: Scalars['Boolean']['input'];
+};
+
+/** Values for a metric source to be created. Superuser only. A DRIVER source requires a non-blank driverKey and every other acquisition type requires driverKey to be absent or null */
+export type NewMetricSource = {
+  acquisitionType: MetricSourceAcquisitionType;
+  code: Scalars['String']['input'];
+  defaultFinalizationDelayDays?: InputMaybe<Scalars['Int']['input']>;
+  defaultLookbackDays?: InputMaybe<Scalars['Int']['input']>;
+  driverKey?: InputMaybe<Scalars['String']['input']>;
+  enabled: Scalars['Boolean']['input'];
+};
+
+/** Values for a metric source account to be created. Superuser only. The source and platform are named by their exact stable codes. A CLOUDFRONT_LEGACY_S3_V1 account requires expectedPublisherId to name an existing publisher; expectedPublisherId is immutable afterwards */
+export type NewMetricSourceAccount = {
+  code: Scalars['String']['input'];
+  configuration: MetricSourceAccountConfigurationInput;
+  enabled: Scalars['Boolean']['input'];
+  expectedPublisherId?: InputMaybe<Scalars['Uuid']['input']>;
+  externalKey: Scalars['String']['input'];
+  platformCode: Scalars['String']['input'];
+  sourceCode: Scalars['String']['input'];
+  /** Succession label shared by accounts of one publisher and platform that collect one source of traffic: 1 to 64 lowercase letters, digits and single hyphens */
+  succession?: InputMaybe<Scalars['String']['input']>;
+  /** First day on which the account's coverage no longer counts, if bounded; it must be after windowStart */
+  windowEnd?: InputMaybe<Scalars['Date']['input']>;
+  /** First day on which the account's coverage counts, if bounded (MET-WP4-MONTH-01) */
+  windowStart?: InputMaybe<Scalars['Date']['input']>;
+};
+
 /** Set of values required to define a new amount of money that a publication costs */
 export type NewPrice = {
   currencyCode: CurrencyCode;
@@ -5697,6 +7995,60 @@ export type NewWorkRelation = {
   relatorWorkId: Scalars['Uuid']['input'];
 };
 
+/** One explicit thoth-normalized-metrics/1 coverage assertion */
+export type NormalizedMetricCoverageAssertionInput = {
+  /** Whether the coverage includes the country dimension */
+  countryCoverage: Scalars['Boolean']['input'];
+  /** Whether the coverage includes the institution dimension */
+  institutionCoverage: Scalars['Boolean']['input'];
+  /** Exact stable code of the measure */
+  measureCode: Scalars['String']['input'];
+  /** Optional note */
+  notes?: InputMaybe<Scalars['String']['input']>;
+  /** Exclusive end of the covered period */
+  periodEnd: Scalars['Date']['input'];
+  /** Start of the half-open covered period */
+  periodStart: Scalars['Date']['input'];
+  /** Exact stable code of the platform */
+  platformCode: Scalars['String']['input'];
+  /** Whether the period is completely covered */
+  status: MetricCoverageStatus;
+};
+
+/** One thoth-normalized-metrics/1 observation */
+export type NormalizedMetricObservationInput = {
+  /** Uppercase ISO 3166-1 alpha-2 country code, if country-level */
+  countryCode?: InputMaybe<Scalars['String']['input']>;
+  /** ROR of the institution, if institution-level */
+  institutionRor?: InputMaybe<Scalars['String']['input']>;
+  /** Exact stable code of the measure */
+  measureCode: Scalars['String']['input'];
+  /** Methodology version of the value */
+  methodologyVersion: Scalars['String']['input'];
+  /** Exclusive end of the observation period */
+  periodEnd: Scalars['Date']['input'];
+  /** Start of the half-open observation period */
+  periodStart: Scalars['Date']['input'];
+  /** Exact stable code of the platform */
+  platformCode: Scalars['String']['input'];
+  /** ISBN-13 of the publication, if the observation is publication-level */
+  publicationIsbn?: InputMaybe<Scalars['String']['input']>;
+  /** Type of the publication, if the observation is publication-level */
+  publicationType?: InputMaybe<PublicationType>;
+  /** Reporting grain of the observation */
+  reportingGrain: MetricReportingGrain;
+  /** Exact stable code of the reporting source account */
+  sourceAccountCode: Scalars['String']['input'];
+  /** Source-side record identifier, if any */
+  sourceRecordId?: InputMaybe<Scalars['String']['input']>;
+  /** Non-negative source row number, if any */
+  sourceRowNumber?: InputMaybe<Scalars['Int']['input']>;
+  /** The value as a canonical base-10 signed 64-bit integer string */
+  value: Scalars['String']['input'];
+  /** DOI of the work */
+  workDoi: Scalars['String']['input'];
+};
+
 /** Set of values required to update an existing work's abstract */
 export type PatchAbstract = {
   abstractId: Scalars['Uuid']['input'];
@@ -5852,6 +8204,10 @@ export type PatchInstitution = {
   institutionId: Scalars['Uuid']['input'];
   institutionName: Scalars['String']['input'];
   ror?: InputMaybe<Scalars['Ror']['input']>;
+  /** Status of the ROR record named by `ror`. Omit unless the caller holds `ROR_SYNC_SERVICE` or `SUPERUSER`. A caller without either that sends a value differing from the stored one is denied the whole update; some clients, such as `graphql_client`, send an unset optional field as an explicit null, which is such a value when a successor is stored. */
+  rorStatus?: InputMaybe<RorStatus>;
+  /** ROR ID of the single successor that ROR lists for an inactive or withdrawn record. Omit unless the caller holds `ROR_SYNC_SERVICE` or `SUPERUSER`. A caller without either that sends a value differing from the stored one is denied the whole update; some clients, such as `graphql_client`, send an unset optional field as an explicit null, which is such a value when a successor is stored. */
+  rorSuccessor?: InputMaybe<Scalars['Ror']['input']>;
 };
 
 /** Set of values required to update an existing work published as a number in a periodical */
@@ -5881,6 +8237,51 @@ export type PatchLocation = {
   locationId: Scalars['Uuid']['input'];
   locationPlatform: LocationPlatform;
   publicationId: Scalars['Uuid']['input'];
+};
+
+/** Complete replacement of a metric measure's mutable values, selected by its stable code. Superuser only. This is a replacement, not a partial patch: an omitted or null methodologyVersion stores SQL NULL. The code, category, unit, allowNegative, additiveAcrossTime and additiveAcrossWorks values cannot be changed */
+export type PatchMetricMeasure = {
+  code: Scalars['String']['input'];
+  definition: Scalars['String']['input'];
+  displayName: Scalars['String']['input'];
+  enabled: Scalars['Boolean']['input'];
+  methodologyVersion?: InputMaybe<Scalars['String']['input']>;
+  publicVisibility: Scalars['Boolean']['input'];
+};
+
+/** Complete replacement of a metric platform's mutable values, selected by its stable code. Superuser only. This is a replacement, not a partial patch: an omitted or null publicDescription stores SQL NULL. The code and ownershipClass cannot be changed */
+export type PatchMetricPlatform = {
+  code: Scalars['String']['input'];
+  displayName: Scalars['String']['input'];
+  enabled: Scalars['Boolean']['input'];
+  publicDescription?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Complete replacement of a metric platform/measure mapping's mutable values, selected by the stable platform and measure codes. Superuser only. This is a replacement, not a partial patch. The mapped platform and measure cannot be changed */
+export type PatchMetricPlatformMeasure = {
+  directCollection: Scalars['Boolean']['input'];
+  enabled: Scalars['Boolean']['input'];
+  measureCode: Scalars['String']['input'];
+  platformCode: Scalars['String']['input'];
+  supportedGrains: Array<MetricReportingGrain>;
+  supportsCountry: Scalars['Boolean']['input'];
+  supportsInstitution: Scalars['Boolean']['input'];
+  supportsPublication: Scalars['Boolean']['input'];
+};
+
+/** Complete replacement of a metric source's mutable values, selected by its stable code. Superuser only. This is a replacement, not a partial patch: an omitted or null day default stores SQL NULL. The code, acquisitionType and driverKey cannot be changed */
+export type PatchMetricSource = {
+  code: Scalars['String']['input'];
+  defaultFinalizationDelayDays?: InputMaybe<Scalars['Int']['input']>;
+  defaultLookbackDays?: InputMaybe<Scalars['Int']['input']>;
+  enabled: Scalars['Boolean']['input'];
+};
+
+/** Complete replacement of a metric source account's mutable values, selected by its stable code. Superuser only. Exactly configuration and enabled are replaced; the code, source, platform, externalKey and expectedPublisherId cannot be changed */
+export type PatchMetricSourceAccount = {
+  code: Scalars['String']['input'];
+  configuration: MetricSourceAccountConfigurationInput;
+  enabled: Scalars['Boolean']['input'];
 };
 
 /** Set of values required to update an existing amount of money that a publication costs */
@@ -6224,6 +8625,8 @@ export type Publisher = {
   distributionPlatforms: Array<PublisherDistributionPlatformAssignment>;
   /** Get imprints linked to this publisher */
   imprints: Array<Imprint>;
+  /** Public URL of the publisher's metrics dashboard, if one is set. Set by superusers only. A publisher may hold a URL whatever its package; holding one grants no access to metrics features, which come from the subscription package alone */
+  metricsDashboardUrl?: Maybe<Scalars['String']['output']>;
   /** Thoth ID of the publisher */
   publisherId: Scalars['Uuid']['output'];
   /** Name of the publisher */
@@ -6266,7 +8669,7 @@ export enum PublisherCapability {
   MetricsImport = 'METRICS_IMPORT',
   /** Eligible finalized canonical metrics may create and deliver OPERAS export claims */
   MetricsOperasExport = 'METRICS_OPERAS_EXPORT',
-  /** A Thoth-owned authenticated service may serve bounded work-level widget metrics */
+  /** Thoth may serve bounded, public, work-level widget metrics for this publisher's works to anonymous callers through the public API */
   MetricsWidget = 'METRICS_WIDGET',
   /** Publisher works may be considered for OAI-PMH after work-level open-licence and lifecycle checks */
   OaiPmh = 'OAI_PMH'
@@ -6354,8 +8757,6 @@ export type PublisherServiceConfigurationSummary = {
   configuration: PublisherServiceConfiguration;
   /** Metadata of the most recent recorded configuration change, or null if none has been recorded */
   lastChange?: Maybe<PublisherServiceConfigurationChange>;
-  /** Most recent publisher back-catalogue distribution job, or null if none exists */
-  latestBackCatalogueJob?: Maybe<DistributionJob>;
 };
 
 export type QueryRoot = {
@@ -6376,6 +8777,16 @@ export type QueryRoot = {
   affiliationCount: Scalars['Int']['output'];
   /** Query the full list of affiliations */
   affiliations: Array<Affiliation>;
+  /** One async job with its attempts and status changes. Superuser only. No claim token is returned */
+  asyncJob: AsyncJobDetail;
+  /** When each executor last polled, claimed and renewed a lease, per executor name, identity and kind. Superuser only */
+  asyncJobExecutorActivity: Array<AsyncJobExecutorActivity>;
+  /** The operational signals of each requested kind, or of every kind present in this server's registry or in the job table. Superuser only */
+  asyncJobKindSignals: Array<AsyncJobKindSignals>;
+  /** The applied evidence of a claimed job's targets, ascending by key, for the executor to check before any write. Requires the DISSEMINATION_WORKER role and the job's current claim token */
+  asyncJobTargetState: Array<AsyncJobTargetState>;
+  /** Async jobs, newest first, a page at a time. Superuser only. No claim token is returned, and attempts and status changes are read one job at a time through asyncJob */
+  asyncJobs: Array<AsyncJob>;
   /** Query a single award using its ID */
   award: Award;
   /** Get the total number of awards */
@@ -6404,6 +8815,8 @@ export type QueryRoot = {
   chapterCount: Scalars['Int']['output'];
   /** Query the full list of chapters (a subset of the full list of works) */
   chapters: Array<Work>;
+  /** The next works of the claimed publisher to look up for a running citation refresh. Requires the METRICS_INGEST_SERVICE role. Works have a DOI, are not withdrawn or cancelled and were not looked up in the last seven days; a work submitted in this refresh is never returned again. `done` is true when nothing qualifying remains or the claim's cap of 400 works is reached. */
+  citationRefreshWorks: CitationRefreshWorksPage;
   /** Query a single contact using its ID */
   contact: Contact;
   /** Get the total number of contacts */
@@ -6472,6 +8885,28 @@ export type QueryRoot = {
   locations: Array<Location>;
   /** Get the total number of contacts */
   me: Me;
+  /** Citation links of the selected publishers' works as a bounded, paginated read with a summary, read in one snapshot. Requires the METRICS_READ_SERVICE role, and every selected publisher must be entitled to the Metrics dashboard. Works the source does not know are counted as not found, never as zero, and unconfirmed works are counted apart because their links may be out of date. Counts are never summed across sources. Refused as METRIC_CITATIONS_NOT_SERVED while this server does not serve citations */
+  metricCitations: MetricCitations;
+  /** Coverage-aware Metrics totals, timeline, countries and institutions for one bounded request. Requires the METRICS_READ_SERVICE role, and every selected publisher must be entitled to the Metrics dashboard. Absent totals and timeline values are null unless complete coverage justifies a zero, country and institution rows list only known values, and the response reports its coverage, freshness and warnings. A request intersecting Metrics reported for a reporting period fails with METRIC_QUERY_UNSUPPORTED_SOURCE_GRAIN, and so does one intersecting Metrics reported for a whole month unless this server serves monthly Metrics, and likewise one reported for a whole quarter; a served month or quarter counts only in a value whose dates contain all of it, and where days of that month or quarter are also reported the days are served and the month or quarter is marked incomplete */
+  metricDashboard: MetricDashboard;
+  /** The version of the Metrics data a dashboard read is served from, which changes when the rollup frontier moves, so a service that caches dashboard reads can tell when to read again. Requires the METRICS_READ_SERVICE role. It takes no input, reads no publisher or value and does not use a dashboard read slot. It is not a coverage or freshness claim, so keep a maximum cache age as well */
+  metricDataVersion: MetricDataVersion;
+  /** Look up one metric measure by its stable code. Superuser only. This is an administrative lookup, not a public registry query: it returns exactly one measure and offers no listing, search, filter or pagination */
+  metricMeasureByCode: MetricMeasure;
+  /** Every Metrics measure, enabled or disabled, ordered by code, so a service can select dashboard measures by ID. Requires the METRICS_READ_SERVICE role. At most 500 are returned; a larger registry is an error, never a truncated list */
+  metricMeasures: Array<MetricMeasure>;
+  /** Look up one metric platform by its stable code. Superuser only. This is an administrative lookup, not a public registry query: it returns exactly one platform and offers no listing, search, filter or pagination */
+  metricPlatformByCode: MetricPlatform;
+  /** Look up one metric platform/measure mapping by the stable codes of its platform and measure. Superuser only. This is an administrative lookup, not a public registry query */
+  metricPlatformMeasureByCodes: MetricPlatformMeasure;
+  /** Every Metrics platform, enabled or disabled, ordered by code, so a service can select dashboard platforms by ID. Requires the METRICS_READ_SERVICE role. At most 500 are returned; a larger registry is an error, never a truncated list */
+  metricPlatforms: Array<MetricPlatform>;
+  /** Look up one metric source account by its globally unique stable code. Superuser only. This is an administrative lookup, not a public registry query: it returns exactly one account, offers no listing, search, filter or pagination, and never exposes a stored configuration outside the supported representations */
+  metricSourceAccountByCode: MetricSourceAccount;
+  /** Look up one metric source by its stable code. Superuser only. This is an administrative lookup, not a public registry query: it returns exactly one source and offers no listing, search, filter or pagination */
+  metricSourceByCode: MetricSource;
+  /** Public, read-only Metrics for one work and, optionally, its child works, for the embeddable Metrics widget. No login is needed. Served only while the server enables it and only for works whose publisher is entitled to the Metrics widget. Serves monthly timelines of at most 12 months, or quarterly or yearly timelines over all history, and only one metricWidget field may be requested at a time */
+  metricWidget: MetricWidget;
   /** Query a single price using its ID */
   price: Price;
   /** Get the total number of prices associated to works */
@@ -6534,6 +8969,10 @@ export type QueryRoot = {
   workFeaturedVideoCount: Scalars['Int']['output'];
   /** Query the full list of featured videos */
   workFeaturedVideos: Array<WorkFeaturedVideo>;
+  /** Public, read-only filter values for the works of a set of publishers: the publishers, and the series, language codes, work types, funding institutions and contributor-affiliation institutions of their works. No login is needed. Every list is complete, deduplicated and sorted, or the request fails; no list is ever truncated. At most 100 publishers are accepted, and only one workFilterOptions field may be requested per HTTP request */
+  workFilterOptions: WorkFilterOptions;
+  /** Resolve platform-reported ISBNs (ISBN-10 or ISBN-13, any hyphenation) to the Thoth work that owns the matching publication, of any type. Returns one entry per input, in input order. At most 500 ISBNs per call. Several publications of one work are one match; different works are AMBIGUOUS; a work with no DOI is NO_DOI */
+  workIsbnMatches: Array<IsbnWorkMatch>;
   /** Query the full list of works */
   works: Array<Work>;
 };
@@ -6578,6 +9017,33 @@ export type QueryRootAffiliationsArgs = {
   offset?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<AffiliationOrderBy>;
   publishers?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+};
+
+
+export type QueryRootAsyncJobArgs = {
+  asyncJobId: Scalars['Uuid']['input'];
+};
+
+
+export type QueryRootAsyncJobExecutorActivityArgs = {
+  since?: InputMaybe<Scalars['Timestamp']['input']>;
+};
+
+
+export type QueryRootAsyncJobKindSignalsArgs = {
+  kinds?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryRootAsyncJobTargetStateArgs = {
+  input: AsyncJobClaimInput;
+};
+
+
+export type QueryRootAsyncJobsArgs = {
+  after?: InputMaybe<AsyncJobListPositionInput>;
+  filter?: InputMaybe<AsyncJobFilterInput>;
+  limit: Scalars['Int']['input'];
 };
 
 
@@ -6676,6 +9142,11 @@ export type QueryRootChaptersArgs = {
   updatedAtWithRelations?: InputMaybe<TimeExpression>;
   workStatus?: InputMaybe<WorkStatus>;
   workStatuses?: InputMaybe<Array<WorkStatus>>;
+};
+
+
+export type QueryRootCitationRefreshWorksArgs = {
+  input: CitationRefreshWorksInput;
 };
 
 
@@ -6798,6 +9269,7 @@ export type QueryRootInstitutionArgs = {
 
 export type QueryRootInstitutionCountArgs = {
   filter?: InputMaybe<Scalars['String']['input']>;
+  rorStatuses?: InputMaybe<Array<RorStatus>>;
 };
 
 
@@ -6806,6 +9278,7 @@ export type QueryRootInstitutionsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<InstitutionOrderBy>;
+  rorStatuses?: InputMaybe<Array<RorStatus>>;
 };
 
 
@@ -6861,6 +9334,47 @@ export type QueryRootLocationsArgs = {
   offset?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<LocationOrderBy>;
   publishers?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+};
+
+
+export type QueryRootMetricCitationsArgs = {
+  input: MetricCitationsInput;
+};
+
+
+export type QueryRootMetricDashboardArgs = {
+  input: MetricDashboardInput;
+};
+
+
+export type QueryRootMetricMeasureByCodeArgs = {
+  code: Scalars['String']['input'];
+};
+
+
+export type QueryRootMetricPlatformByCodeArgs = {
+  code: Scalars['String']['input'];
+};
+
+
+export type QueryRootMetricPlatformMeasureByCodesArgs = {
+  measureCode: Scalars['String']['input'];
+  platformCode: Scalars['String']['input'];
+};
+
+
+export type QueryRootMetricSourceAccountByCodeArgs = {
+  code: Scalars['String']['input'];
+};
+
+
+export type QueryRootMetricSourceByCodeArgs = {
+  code: Scalars['String']['input'];
+};
+
+
+export type QueryRootMetricWidgetArgs = {
+  input: MetricWidgetInput;
 };
 
 
@@ -6928,22 +9442,18 @@ export type QueryRootPublisherServiceConfigurationArgs = {
 
 export type QueryRootPublisherServiceConfigurationCountArgs = {
   enabledPlatforms?: InputMaybe<Array<DistributionPlatform>>;
-  jobStatuses?: InputMaybe<Array<DistributionJobStatus>>;
   packages?: InputMaybe<Array<ThothPackage>>;
   publishers?: InputMaybe<Array<Scalars['Uuid']['input']>>;
-  withoutBackCatalogueJob?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
 export type QueryRootPublisherServiceConfigurationsArgs = {
   enabledPlatforms?: InputMaybe<Array<DistributionPlatform>>;
-  jobStatuses?: InputMaybe<Array<DistributionJobStatus>>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<PublisherOrderBy>;
   packages?: InputMaybe<Array<ThothPackage>>;
   publishers?: InputMaybe<Array<Scalars['Uuid']['input']>>;
-  withoutBackCatalogueJob?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -7072,6 +9582,17 @@ export type QueryRootWorkFeaturedVideosArgs = {
 };
 
 
+export type QueryRootWorkFilterOptionsArgs = {
+  publisherIds: Array<Scalars['Uuid']['input']>;
+};
+
+
+export type QueryRootWorkIsbnMatchesArgs = {
+  isbns: Array<Scalars['String']['input']>;
+  publishers?: InputMaybe<Array<Scalars['Uuid']['input']>>;
+};
+
+
 export type QueryRootWorksArgs = {
   filter?: InputMaybe<Scalars['String']['input']>;
   limit?: InputMaybe<Scalars['Int']['input']>;
@@ -7083,6 +9604,12 @@ export type QueryRootWorksArgs = {
   workStatus?: InputMaybe<WorkStatus>;
   workStatuses?: InputMaybe<Array<WorkStatus>>;
   workTypes?: InputMaybe<Array<WorkType>>;
+};
+
+/** Which durable rollup frontier the monthly rebuild is pinned to */
+export type RebuildMetricRollupMonthsInput = {
+  /** The current appliedThroughSequence the caller observed, as a decimal string holding a non-negative 64-bit integer. It is the only accepted input: the rebuild is rejected before any monthly row is touched if the durable frontier differs, and every rebuilt value is derived from durable work-day state */
+  expectedAppliedThroughSequence: Scalars['String']['input'];
 };
 
 /** A citation to a written text. References must always include the DOI of the cited work, the unstructured citation, or both. */
@@ -7197,12 +9724,60 @@ export enum RelationType {
   Replaces = 'REPLACES'
 }
 
+/** A claim to renew and the requested lease */
+export type RenewAsyncJobLeaseInput = {
+  /** The claimed job */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** The token the claim returned */
+  claimToken: Scalars['Uuid']['input'];
+  /** The requested lease in seconds, clamped to the kind's bounds and never past the attempt's runtime deadline. The kind's default when absent */
+  leaseSeconds?: InputMaybe<Scalars['Int']['input']>;
+};
+
 /** Complete desired service configuration to store for a publisher. This is a replace, not a patch: the platform list is the complete desired enabled set, and an empty list means no destination is enabled */
 export type ReplacePublisherServiceConfigurationInput = {
   enabledDistributionPlatforms: Array<DistributionPlatform>;
   expectedUpdatedAt: Scalars['Timestamp']['input'];
   publisherId: Scalars['Uuid']['input'];
   subscriptionPackage: ThothPackage;
+};
+
+/** A staff resolution of an async job's reconciliation and its evidence */
+export type ResolveAsyncJobReconciliationAsStaffInput = {
+  /** The job, which must be RECONCILIATION_REQUIRED */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** WAITING only: a JSON object, as a string, that the next attempt resumes from */
+  checkpoint?: InputMaybe<Scalars['String']['input']>;
+  /** One entry per job target, required for SUCCEEDED and refused with any other outcome */
+  entries?: InputMaybe<Array<AsyncJobEvidenceEntryInput>>;
+  /** The kind's evidence object as a JSON string: applied evidence for SUCCEEDED (optional) and ACCEPT_REGRESSION (required), no-effect evidence for FAILED and CANCELLED at EFFECT_STARTED, not-applied evidence for FAILED at EFFECT_CONFIRMED; refused for WAITING */
+  evidence?: InputMaybe<Scalars['String']['input']>;
+  /** One of the outcomes the job's kind lists for staff */
+  outcome: AsyncJobStaffOutcome;
+  /** Why staff issue the command: audit text kept for the life of the record, non-blank and at most 1000 characters. Do not paste provider diagnostics or personal data into it */
+  reason: Scalars['String']['input'];
+  /** A new ID for each command attempt. A repeat with the same ID and inputs returns the stored outcome, REFUSED included, for ever, so a new attempt needs a new ID */
+  requestId: Scalars['Uuid']['input'];
+  /** WAITING only: when the job may be claimed again */
+  resumeAt?: InputMaybe<Scalars['Timestamp']['input']>;
+};
+
+/** A claimed reconciliation's resolution and its evidence */
+export type ResolveAsyncJobReconciliationInput = {
+  /** The job whose reconciliation is claimed */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** WAITING only: a JSON object, as a string, that the next attempt resumes from */
+  checkpoint?: InputMaybe<Scalars['String']['input']>;
+  /** The token the reconciliation claim returned */
+  claimToken: Scalars['Uuid']['input'];
+  /** One entry per job target, required for SUCCEEDED and refused with any other outcome */
+  entries?: InputMaybe<Array<AsyncJobEvidenceEntryInput>>;
+  /** The kind's evidence object as a JSON string: applied evidence, optional, for SUCCEEDED; no-effect evidence, required, for FAILED and CANCELLED; refused otherwise */
+  evidence?: InputMaybe<Scalars['String']['input']>;
+  /** What the reconciler established */
+  outcome: AsyncJobReconcilerOutcome;
+  /** WAITING only: when the job may be claimed again */
+  resumeAt?: InputMaybe<Scalars['Timestamp']['input']>;
 };
 
 /** Type of additional resource */
@@ -7220,6 +9795,16 @@ export enum ResourceType {
   Spreadsheet = 'SPREADSHEET',
   Video = 'VIDEO',
   Website = 'WEBSITE'
+}
+
+/** Status of an organisation's record in the Research Organization Registry (ROR) */
+export enum RorStatus {
+  /** The ROR record is active */
+  Active = 'ACTIVE',
+  /** The ROR record is inactive: the organisation no longer operates, or has been succeeded by another */
+  Inactive = 'INACTIVE',
+  /** The ROR record has been withdrawn, for example because it duplicated another record */
+  Withdrawn = 'WITHDRAWN'
 }
 
 /** A periodical of publications about a particular subject. */
@@ -7295,6 +9880,12 @@ export enum SeriesType {
   Journal = 'JOURNAL'
 }
 
+/** Which kind of resumable monthly rebuild run to start */
+export type StartMetricRollupMonthRebuildInput = {
+  /** REBUILD to build and then verify, or VERIFY to verify only. No size, range, key, value or SQL is accepted */
+  mode: MetricRollupMonthRebuildMode;
+};
+
 /** A significant discipline or term related to a work. */
 export type Subject = {
   __typename?: 'Subject';
@@ -7342,6 +9933,16 @@ export enum SubjectType {
   Lcc = 'LCC',
   Thema = 'THEMA'
 }
+
+/** One batch of a running refresh: at most 50 works, 2000 links and 1 MiB. A work may span several batches */
+export type SubmitCitationBatchInput = {
+  /** Idempotency key, unique within the refresh. Non-blank, at most 200 characters */
+  batchKey: Scalars['String']['input'];
+  leaseToken: Scalars['Uuid']['input'];
+  refreshId: Scalars['Uuid']['input'];
+  sourceAccountCode: Scalars['String']['input'];
+  works: Array<CitationWorkEntryInput>;
+};
 
 /** Subscription package determining which publisher services a publisher is entitled to */
 export enum ThothPackage {
@@ -7399,6 +10000,14 @@ export type TitleOrderBy = {
   field: TitleField;
 };
 
+/** Which terminal metric import to record on its source account checkpoint, releasing the claim */
+export type UpdateMetricSourceCheckpointInput = {
+  /** Thoth ID of the terminal import */
+  importId: Scalars['Uuid']['input'];
+  /** The lease token returned by the claim */
+  leaseToken: Scalars['Uuid']['input'];
+};
+
 /** Single required HTTP header for presigned file upload. */
 export type UploadRequestHeader = {
   __typename?: 'UploadRequestHeader';
@@ -7406,6 +10015,20 @@ export type UploadRequestHeader = {
   name: Scalars['String']['output'];
   /** HTTP header value. */
   value: Scalars['String']['output'];
+};
+
+/** A claim that checkpoints its job and yields it until a later time */
+export type WaitAsyncJobInput = {
+  /** The claimed job */
+  asyncJobId: Scalars['Uuid']['input'];
+  /** A JSON object, as a string, that the next attempt resumes from, at most 65536 bytes */
+  checkpoint: Scalars['String']['input'];
+  /** The token the claim returned */
+  claimToken: Scalars['Uuid']['input'];
+  /** The provider's reference for the effect: free text, stripped of control characters and truncated to 512 characters. Never include credentials */
+  providerRef?: InputMaybe<Scalars['String']['input']>;
+  /** When the job may be claimed again, within the kind's poll interval and waiting deadline */
+  resumeAt: Scalars['Timestamp']['input'];
 };
 
 /** Unit of measurement for physical Work weight (grams or ounces) */
@@ -7760,6 +10383,58 @@ export enum WorkField {
   WorkStatus = 'WORK_STATUS',
   WorkType = 'WORK_TYPE'
 }
+
+/** An institution offered as a work filter value */
+export type WorkFilterInstitution = {
+  __typename?: 'WorkFilterInstitution';
+  /** Thoth ID of the institution */
+  institutionId: Scalars['Uuid']['output'];
+  /** Name of the institution */
+  institutionName: Scalars['String']['output'];
+  /** ROR identifier of the institution */
+  ror?: Maybe<Scalars['Ror']['output']>;
+};
+
+/** The filter values of a set of publishers' works: every list is complete, deduplicated and sorted */
+export type WorkFilterOptions = {
+  __typename?: 'WorkFilterOptions';
+  /** Every institution of an affiliation of a contribution to one of the works, ordered by name, then ID */
+  affiliationInstitutions: Array<WorkFilterInstitution>;
+  /** Every institution that funds one of the works, ordered by name, then ID */
+  fundingInstitutions: Array<WorkFilterInstitution>;
+  /** Every language code on a language record of one of the works, ordered by code */
+  languageCodes: Array<LanguageCode>;
+  /** Every requested publisher, including one with no works, ordered by name, then ID */
+  publishers: Array<WorkFilterPublisher>;
+  /** Every series that issues one of the works, or that issues the parent work of one of the works that is a book chapter (the parent may belong to another publisher), ordered by name, then ID */
+  series: Array<WorkFilterSeries>;
+  /** Every work type of the works, ordered by its database label */
+  workTypes: Array<WorkType>;
+};
+
+/** A publisher offered as a work filter value */
+export type WorkFilterPublisher = {
+  __typename?: 'WorkFilterPublisher';
+  /** Thoth ID of the publisher */
+  publisherId: Scalars['Uuid']['output'];
+  /** Name of the publisher */
+  publisherName: Scalars['String']['output'];
+};
+
+/** A series offered as a work filter value */
+export type WorkFilterSeries = {
+  __typename?: 'WorkFilterSeries';
+  /** Electronic ISSN of the series */
+  issnDigital?: Maybe<Scalars['String']['output']>;
+  /** Print ISSN of the series */
+  issnPrint?: Maybe<Scalars['String']['output']>;
+  /** Thoth ID of the series */
+  seriesId: Scalars['Uuid']['output'];
+  /** Name of the series */
+  seriesName: Scalars['String']['output'];
+  /** Type of the series */
+  seriesType: SeriesType;
+};
 
 /** Field and order to use when sorting works list */
 export type WorkOrderBy = {
@@ -8588,6 +11263,13 @@ export type GetPublisherQuery = { __typename?: 'QueryRoot', publisher: (
     & { ' $fragmentRefs'?: { 'PublisherFragmentFragment': PublisherFragmentFragment } }
   ) };
 
+export type GetPublisherMetricsDashboardUrlQueryVariables = Exact<{
+  publisherId: Scalars['Uuid']['input'];
+}>;
+
+
+export type GetPublisherMetricsDashboardUrlQuery = { __typename?: 'QueryRoot', publisher: { __typename?: 'Publisher', publisherId: any, metricsDashboardUrl?: string | null } };
+
 export type GetPublisherAdminQueryVariables = Exact<{
   publisherId: Scalars['Uuid']['input'];
 }>;
@@ -8615,33 +11297,22 @@ export type GetPublisherServiceConfigurationQueryVariables = Exact<{
 
 export type GetPublisherServiceConfigurationQuery = { __typename?: 'QueryRoot', publisherServiceConfiguration: { __typename?: 'PublisherServiceConfiguration', subscriptionPackage: ThothPackage, effectiveCapabilities: Array<PublisherCapability>, updatedAt: any, enabledDistributionPlatforms: Array<{ __typename?: 'PublisherDistributionPlatformAssignment', platform: DistributionPlatform }> } };
 
-export type GetPublisherBackCatalogueJobReportQueryVariables = Exact<{
-  publisherId: Scalars['Uuid']['input'];
-}>;
-
-
-export type GetPublisherBackCatalogueJobReportQuery = { __typename?: 'QueryRoot', publisherServiceConfigurations: Array<{ __typename?: 'PublisherServiceConfigurationSummary', configuration: { __typename?: 'PublisherServiceConfiguration', publisher: { __typename?: 'Publisher', publisherId: any } }, latestBackCatalogueJob?: { __typename?: 'DistributionJob', distributionJobId: any, status: DistributionJobStatus, attemptCount: number, cancellationReason?: DistributionJobCancellationReason | null, lastErrorCode?: string | null, lastErrorDetail?: string | null, createdAt: any, updatedAt: any, completedAt?: any | null, targets: Array<{ __typename?: 'DistributionJobTarget', platform: DistributionPlatform }> } | null }> };
-
 export type GetPublisherServiceConfigurationReportQueryVariables = Exact<{
   publishers: Array<Scalars['Uuid']['input']> | Scalars['Uuid']['input'];
   packages: Array<ThothPackage> | ThothPackage;
   enabledPlatforms: Array<DistributionPlatform> | DistributionPlatform;
-  jobStatuses: Array<DistributionJobStatus> | DistributionJobStatus;
-  withoutBackCatalogueJob?: InputMaybe<Scalars['Boolean']['input']>;
   limit: Scalars['Int']['input'];
   offset: Scalars['Int']['input'];
   order: PublisherOrderBy;
 }>;
 
 
-export type GetPublisherServiceConfigurationReportQuery = { __typename?: 'QueryRoot', publisherServiceConfigurations: Array<{ __typename?: 'PublisherServiceConfigurationSummary', configuration: { __typename?: 'PublisherServiceConfiguration', subscriptionPackage: ThothPackage, updatedAt: any, publisher: { __typename?: 'Publisher', publisherId: any, publisherName: string }, enabledDistributionPlatforms: Array<{ __typename?: 'PublisherDistributionPlatformAssignment', platform: DistributionPlatform }> }, lastChange?: { __typename?: 'PublisherServiceConfigurationChange', changedAt: any } | null, latestBackCatalogueJob?: { __typename?: 'DistributionJob', distributionJobId: any, status: DistributionJobStatus, updatedAt: any, targets: Array<{ __typename?: 'DistributionJobTarget', platform: DistributionPlatform }> } | null }> };
+export type GetPublisherServiceConfigurationReportQuery = { __typename?: 'QueryRoot', publisherServiceConfigurations: Array<{ __typename?: 'PublisherServiceConfigurationSummary', configuration: { __typename?: 'PublisherServiceConfiguration', subscriptionPackage: ThothPackage, updatedAt: any, publisher: { __typename?: 'Publisher', publisherId: any, publisherName: string }, enabledDistributionPlatforms: Array<{ __typename?: 'PublisherDistributionPlatformAssignment', platform: DistributionPlatform }> }, lastChange?: { __typename?: 'PublisherServiceConfigurationChange', changedAt: any } | null }> };
 
 export type GetPublisherServiceConfigurationReportCountQueryVariables = Exact<{
   publishers: Array<Scalars['Uuid']['input']> | Scalars['Uuid']['input'];
   packages: Array<ThothPackage> | ThothPackage;
   enabledPlatforms: Array<DistributionPlatform> | DistributionPlatform;
-  jobStatuses: Array<DistributionJobStatus> | DistributionJobStatus;
-  withoutBackCatalogueJob?: InputMaybe<Scalars['Boolean']['input']>;
 }>;
 
 
@@ -9365,12 +12036,12 @@ export const CreatePublisherDocument = {"kind":"Document","definitions":[{"kind"
 export const ReplacePublisherServiceConfigurationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReplacePublisherServiceConfiguration"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReplacePublisherServiceConfigurationInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"replacePublisherServiceConfiguration"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"data"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscriptionPackage"}},{"kind":"Field","name":{"kind":"Name","value":"effectiveCapabilities"}},{"kind":"Field","name":{"kind":"Name","value":"enabledDistributionPlatforms"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"platform"}}]}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}}]}}]}}]} as unknown as DocumentNode<ReplacePublisherServiceConfigurationMutation, ReplacePublisherServiceConfigurationMutationVariables>;
 export const GetPublishersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublishers"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishers"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publishers"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublisherFragment"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublisherFragment"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Publisher"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}},{"kind":"Field","name":{"kind":"Name","value":"publisherName"}},{"kind":"Field","name":{"kind":"Name","value":"publisherShortname"}},{"kind":"Field","name":{"kind":"Name","value":"publisherUrl"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityReportUrl"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityStatement"}},{"kind":"Field","name":{"kind":"Name","value":"contacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contactId"}},{"kind":"Field","name":{"kind":"Name","value":"contactType"}},{"kind":"Field","name":{"kind":"Name","value":"email"}}]}}]}}]} as unknown as DocumentNode<GetPublishersQuery, GetPublishersQueryVariables>;
 export const GetPublisherDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisher"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisher"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publisherId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublisherFragment"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublisherFragment"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Publisher"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}},{"kind":"Field","name":{"kind":"Name","value":"publisherName"}},{"kind":"Field","name":{"kind":"Name","value":"publisherShortname"}},{"kind":"Field","name":{"kind":"Name","value":"publisherUrl"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityReportUrl"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityStatement"}},{"kind":"Field","name":{"kind":"Name","value":"contacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contactId"}},{"kind":"Field","name":{"kind":"Name","value":"contactType"}},{"kind":"Field","name":{"kind":"Name","value":"email"}}]}}]}}]} as unknown as DocumentNode<GetPublisherQuery, GetPublisherQueryVariables>;
+export const GetPublisherMetricsDashboardUrlDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherMetricsDashboardUrl"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisher"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publisherId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}},{"kind":"Field","name":{"kind":"Name","value":"metricsDashboardUrl"}}]}}]}}]} as unknown as DocumentNode<GetPublisherMetricsDashboardUrlQuery, GetPublisherMetricsDashboardUrlQueryVariables>;
 export const GetPublisherAdminDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherAdmin"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisher"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publisherId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublisherFragment"}},{"kind":"Field","name":{"kind":"Name","value":"zitadelId"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublisherFragment"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Publisher"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}},{"kind":"Field","name":{"kind":"Name","value":"publisherName"}},{"kind":"Field","name":{"kind":"Name","value":"publisherShortname"}},{"kind":"Field","name":{"kind":"Name","value":"publisherUrl"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityReportUrl"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityStatement"}},{"kind":"Field","name":{"kind":"Name","value":"contacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contactId"}},{"kind":"Field","name":{"kind":"Name","value":"contactType"}},{"kind":"Field","name":{"kind":"Name","value":"email"}}]}}]}}]} as unknown as DocumentNode<GetPublisherAdminQuery, GetPublisherAdminQueryVariables>;
 export const UpdatePublisherDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdatePublisher"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"PatchPublisher"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updatePublisher"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"data"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublisherFragment"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublisherFragment"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Publisher"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}},{"kind":"Field","name":{"kind":"Name","value":"publisherName"}},{"kind":"Field","name":{"kind":"Name","value":"publisherShortname"}},{"kind":"Field","name":{"kind":"Name","value":"publisherUrl"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityReportUrl"}},{"kind":"Field","name":{"kind":"Name","value":"accessibilityStatement"}},{"kind":"Field","name":{"kind":"Name","value":"contacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contactId"}},{"kind":"Field","name":{"kind":"Name","value":"contactType"}},{"kind":"Field","name":{"kind":"Name","value":"email"}}]}}]}}]} as unknown as DocumentNode<UpdatePublisherMutation, UpdatePublisherMutationVariables>;
 export const GetPublisherServiceConfigurationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherServiceConfiguration"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherServiceConfiguration"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publisherId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscriptionPackage"}},{"kind":"Field","name":{"kind":"Name","value":"effectiveCapabilities"}},{"kind":"Field","name":{"kind":"Name","value":"enabledDistributionPlatforms"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"platform"}}]}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}}]}}]}}]} as unknown as DocumentNode<GetPublisherServiceConfigurationQuery, GetPublisherServiceConfigurationQueryVariables>;
-export const GetPublisherBackCatalogueJobReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherBackCatalogueJobReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherServiceConfigurations"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publishers"},"value":{"kind":"ListValue","values":[{"kind":"Variable","name":{"kind":"Name","value":"publisherId"}}]}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"configuration"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisher"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"latestBackCatalogueJob"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"distributionJobId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"attemptCount"}},{"kind":"Field","name":{"kind":"Name","value":"targets"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"platform"}}]}},{"kind":"Field","name":{"kind":"Name","value":"cancellationReason"}},{"kind":"Field","name":{"kind":"Name","value":"lastErrorCode"}},{"kind":"Field","name":{"kind":"Name","value":"lastErrorDetail"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"completedAt"}}]}}]}}]}}]} as unknown as DocumentNode<GetPublisherBackCatalogueJobReportQuery, GetPublisherBackCatalogueJobReportQueryVariables>;
-export const GetPublisherServiceConfigurationReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherServiceConfigurationReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"packages"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ThothPackage"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DistributionPlatform"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"jobStatuses"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DistributionJobStatus"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"withoutBackCatalogueJob"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"order"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"PublisherOrderBy"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherServiceConfigurations"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publishers"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}}},{"kind":"Argument","name":{"kind":"Name","value":"packages"},"value":{"kind":"Variable","name":{"kind":"Name","value":"packages"}}},{"kind":"Argument","name":{"kind":"Name","value":"enabledPlatforms"},"value":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}}},{"kind":"Argument","name":{"kind":"Name","value":"jobStatuses"},"value":{"kind":"Variable","name":{"kind":"Name","value":"jobStatuses"}}},{"kind":"Argument","name":{"kind":"Name","value":"withoutBackCatalogueJob"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withoutBackCatalogueJob"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"order"},"value":{"kind":"Variable","name":{"kind":"Name","value":"order"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"configuration"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisher"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}},{"kind":"Field","name":{"kind":"Name","value":"publisherName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"subscriptionPackage"}},{"kind":"Field","name":{"kind":"Name","value":"enabledDistributionPlatforms"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"platform"}}]}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"lastChange"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"latestBackCatalogueJob"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"distributionJobId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"targets"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"platform"}}]}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}}]}}]}}]}}]} as unknown as DocumentNode<GetPublisherServiceConfigurationReportQuery, GetPublisherServiceConfigurationReportQueryVariables>;
-export const GetPublisherServiceConfigurationReportCountDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherServiceConfigurationReportCount"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"packages"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ThothPackage"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DistributionPlatform"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"jobStatuses"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DistributionJobStatus"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"withoutBackCatalogueJob"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherServiceConfigurationCount"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publishers"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}}},{"kind":"Argument","name":{"kind":"Name","value":"packages"},"value":{"kind":"Variable","name":{"kind":"Name","value":"packages"}}},{"kind":"Argument","name":{"kind":"Name","value":"enabledPlatforms"},"value":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}}},{"kind":"Argument","name":{"kind":"Name","value":"jobStatuses"},"value":{"kind":"Variable","name":{"kind":"Name","value":"jobStatuses"}}},{"kind":"Argument","name":{"kind":"Name","value":"withoutBackCatalogueJob"},"value":{"kind":"Variable","name":{"kind":"Name","value":"withoutBackCatalogueJob"}}}]}]}}]} as unknown as DocumentNode<GetPublisherServiceConfigurationReportCountQuery, GetPublisherServiceConfigurationReportCountQueryVariables>;
+export const GetPublisherServiceConfigurationReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherServiceConfigurationReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"packages"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ThothPackage"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DistributionPlatform"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"order"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"PublisherOrderBy"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherServiceConfigurations"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publishers"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}}},{"kind":"Argument","name":{"kind":"Name","value":"packages"},"value":{"kind":"Variable","name":{"kind":"Name","value":"packages"}}},{"kind":"Argument","name":{"kind":"Name","value":"enabledPlatforms"},"value":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"order"},"value":{"kind":"Variable","name":{"kind":"Name","value":"order"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"configuration"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisher"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherId"}},{"kind":"Field","name":{"kind":"Name","value":"publisherName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"subscriptionPackage"}},{"kind":"Field","name":{"kind":"Name","value":"enabledDistributionPlatforms"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"platform"}}]}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"lastChange"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}}]}}]}}]} as unknown as DocumentNode<GetPublisherServiceConfigurationReportQuery, GetPublisherServiceConfigurationReportQueryVariables>;
+export const GetPublisherServiceConfigurationReportCountDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPublisherServiceConfigurationReportCount"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Uuid"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"packages"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ThothPackage"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DistributionPlatform"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publisherServiceConfigurationCount"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"publishers"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishers"}}},{"kind":"Argument","name":{"kind":"Name","value":"packages"},"value":{"kind":"Variable","name":{"kind":"Name","value":"packages"}}},{"kind":"Argument","name":{"kind":"Name","value":"enabledPlatforms"},"value":{"kind":"Variable","name":{"kind":"Name","value":"enabledPlatforms"}}}]}]}}]} as unknown as DocumentNode<GetPublisherServiceConfigurationReportCountQuery, GetPublisherServiceConfigurationReportCountQueryVariables>;
 export const GetDistributionPlatformOptionsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetDistributionPlatformOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"distributionPlatformOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"platform"}},{"kind":"Field","name":{"kind":"Name","value":"displayLabel"}},{"kind":"Field","name":{"kind":"Name","value":"assignable"}},{"kind":"Field","name":{"kind":"Name","value":"linkedGroup"}},{"kind":"Field","name":{"kind":"Name","value":"backCatalogueBehaviour"}}]}}]}}]} as unknown as DocumentNode<GetDistributionPlatformOptionsQuery, GetDistributionPlatformOptionsQueryVariables>;
 export const CreateReferenceDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateReference"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"NewReference"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createReference"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"data"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ReferenceFragment"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ReferenceFragment"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Reference"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"doi"}},{"kind":"Field","name":{"kind":"Name","value":"referenceId"}},{"kind":"Field","name":{"kind":"Name","value":"referenceOrdinal"}},{"kind":"Field","name":{"kind":"Name","value":"unstructuredCitation"}},{"kind":"Field","name":{"kind":"Name","value":"isbn"}},{"kind":"Field","name":{"kind":"Name","value":"issn"}},{"kind":"Field","name":{"kind":"Name","value":"journalTitle"}},{"kind":"Field","name":{"kind":"Name","value":"articleTitle"}},{"kind":"Field","name":{"kind":"Name","value":"seriesTitle"}},{"kind":"Field","name":{"kind":"Name","value":"volumeTitle"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]} as unknown as DocumentNode<CreateReferenceMutation, CreateReferenceMutationVariables>;
 export const UpdateReferenceDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateReference"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"PatchReference"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateReference"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"data"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ReferenceFragment"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ReferenceFragment"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Reference"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"doi"}},{"kind":"Field","name":{"kind":"Name","value":"referenceId"}},{"kind":"Field","name":{"kind":"Name","value":"referenceOrdinal"}},{"kind":"Field","name":{"kind":"Name","value":"unstructuredCitation"}},{"kind":"Field","name":{"kind":"Name","value":"isbn"}},{"kind":"Field","name":{"kind":"Name","value":"issn"}},{"kind":"Field","name":{"kind":"Name","value":"journalTitle"}},{"kind":"Field","name":{"kind":"Name","value":"articleTitle"}},{"kind":"Field","name":{"kind":"Name","value":"seriesTitle"}},{"kind":"Field","name":{"kind":"Name","value":"volumeTitle"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]} as unknown as DocumentNode<UpdateReferenceMutation, UpdateReferenceMutationVariables>;

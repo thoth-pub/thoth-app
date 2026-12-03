@@ -19,5 +19,7 @@
   "returnToAdmin": "Zurück zur Verwaltung",
   "adminHome": "Verwaltung – Startseite",
   "adminHomeIntro": "Verlage über das Verlagsverzeichnis verwalten.",
-  "contributors": "Mitwirkende"
+  "contributors": "Mitwirkende",
+  "metrics": "Metriken",
+  "new": "neu"
 }

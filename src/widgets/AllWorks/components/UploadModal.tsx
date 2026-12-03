@@ -4,9 +4,10 @@ import DownloadIcon from '@mui/icons-material/Download';
 import PreviewIcon from '@mui/icons-material/Preview';
 import UploadIcon from '@mui/icons-material/Upload';
 import { useRouter } from 'next/navigation';
-import { Activity, useState } from 'react';
+import { Activity, useEffect, useRef, useState } from 'react';
 
 import FullScreenModal from '@/src/features/layout/FullScreenModal/FullScreenModal';
+import { trackEvent } from '@/src/shared/analytics';
 import { ROUTES } from '@/src/shared/constants';
 import type { ImportIssue, ImportPlan, ImportSource } from '@/src/shared/types';
 import { ContentSection, Step, StepLabel, Stepper, TranslatedContent } from '@/src/shared/ui';
@@ -64,7 +65,21 @@ export const UploadModal = (props: UploadModalProps) => {
       ? plan.works.length === 0 && plan.chapters.length === 0
       : !plan.execution.units.some(({ actions }) => actions.length > 0);
 
+  // Import wizard funnel (thoth-app#339): opened, a file parsed into a preview, then confirmed or abandoned, with the
+  // time spent. The file's name and contents are never sent.
+  const openedAt = useRef(0);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    openedAt.current = Date.now();
+    trackEvent('Import', 'wizard_open');
+  }, [isOpen]);
+
+  const secondsOpen = () => Math.round((Date.now() - openedAt.current) / 1000);
+
   const handlePreview = (plan: ImportPlan, warnings: ImportIssue[], source: ImportSource) => {
+    trackEvent('Import', 'wizard_preview', source.type);
     setPlan(plan);
     setWarnings(warnings);
     setSource(source);
@@ -77,6 +92,8 @@ export const UploadModal = (props: UploadModalProps) => {
   };
 
   const handleSubmit = () => {
+    if (!isDataEmpty) trackEvent('Import', 'wizard_confirmed', source?.type, secondsOpen());
+
     onClose();
 
     if (isDataEmpty) return;
@@ -90,6 +107,8 @@ export const UploadModal = (props: UploadModalProps) => {
     // While a run is in flight the modal cannot be dismissed, so this never fires mid-import; the
     // guard keeps that true even if a future caller wires a close path that ignores it.
     if (isImporting) return;
+
+    trackEvent('Import', 'wizard_closed', source === null ? 'before_preview' : 'after_preview', secondsOpen());
 
     onClose();
     resetData();

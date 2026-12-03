@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { trackEvent } from '@/src/shared/analytics';
+import { sanitizeLabel } from '@/src/shared/analytics/label';
 import { contentLanguageOptions } from '@/src/shared/constants';
 import type { Locale } from '@/src/shared/i18n/model/i18n.types';
 import { TextField } from '@/src/shared/ui';
@@ -12,6 +14,7 @@ const ContentLanguage = () => {
   const [locale, setLocale] = useState(i18n.language);
 
   const handleChange = (value: Locale) => {
+    trackEvent('Preferences', 'content_language', sanitizeLabel(value));
     i18n.changeLanguage(value);
     setLocale(value);
     document.documentElement.lang = value;

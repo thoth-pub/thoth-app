@@ -1,6 +1,7 @@
 import { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import request, { ClientError, RequestDocument, Variables } from 'graphql-request';
 
+import { trackMutation, trackRequestDuration } from '../../analytics/trackMutation';
 import { getAuthorizationHeaders } from '../utils';
 
 // Opaque, server-returned GraphQL error extensions. This transport layer never
@@ -53,15 +54,21 @@ export class GraphqlService {
     variables: TVariables,
   ): Promise<TResult> {
     const headers = getAuthorizationHeaders(this.token);
+    const startedAt = Date.now();
 
     try {
-      return await request<TResult>(
+      const result = await request<TResult>(
         process.env.NEXT_PUBLIC_THOTH_API_URL ?? '',
         query as RequestDocument,
         variables as Variables,
         headers,
       );
+
+      trackRequestDuration(query, startedAt);
+
+      return result;
     } catch (error) {
+      trackRequestDuration(query, startedAt);
       this.handleError(error);
     }
   }
@@ -71,15 +78,23 @@ export class GraphqlService {
     variables: TVariables,
   ): Promise<TResult> {
     const headers = getAuthorizationHeaders(this.token);
+    const startedAt = Date.now();
 
     try {
-      return await request<TResult>(
+      const result = await request<TResult>(
         process.env.NEXT_PUBLIC_THOTH_API_URL ?? '',
         mutation as RequestDocument,
         variables as Variables,
         headers,
       );
+
+      trackMutation(mutation, null);
+      trackRequestDuration(mutation, startedAt);
+
+      return result;
     } catch (error) {
+      trackMutation(mutation, error);
+      trackRequestDuration(mutation, startedAt);
       this.handleError(error);
     }
   }

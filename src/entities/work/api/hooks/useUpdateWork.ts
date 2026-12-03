@@ -2,6 +2,8 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { trackEvent } from '@/src/shared/analytics';
+import { sanitizeLabel } from '@/src/shared/analytics/label';
 import { NOTIFICATIONS, QueryKeys } from '@/src/shared/constants';
 import { useServices } from '@/src/shared/context';
 import { useNotifications } from '@/src/shared/hooks';
@@ -22,7 +24,9 @@ export const useUpdateWork = (props: BaseEditSectionProps) => {
     mutationFn: async (data: WorkEntity) => {
       return workService.updateWork(data);
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      // The status the work was saved with: counts publishing activity per status, never a title or an id.
+      trackEvent('Work', 'status_saved', sanitizeLabel(variables?.status));
       queryClient.invalidateQueries({ queryKey: [QueryKeys.work, workId] });
       queryClient.invalidateQueries({ queryKey: [QueryKeys.workChapters] });
       queryClient.invalidateQueries({ queryKey: [QueryKeys.workTranslations, workId] });

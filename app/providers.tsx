@@ -8,6 +8,7 @@ import { i18nConfig } from '@/src/shared/i18n';
 import { LocalizationProvider, NotificationProvider, StylesCacheProvider, ThemeProvider } from '@/src/shared/providers';
 import { QueryProvider } from '@/src/shared/providers/QueryProvider';
 
+import MatomoTracker from './MatomoTracker';
 import StoreProvider from './store';
 
 // APP-AUTH-SESSION-EXPIRY-01 (thoth-app#285): an open page re-checks its
@@ -34,6 +35,7 @@ const Providers = ({ children }: Readonly<ProvidersProps>) => {
                 <LocalizationProvider>
                   {/* Inside the translation and theme providers, because it can render a notice. */}
                   <SessionWatch />
+                  <MatomoTracker />
                   {children}
                 </LocalizationProvider>
               </ThemeProvider>

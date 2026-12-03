@@ -1,6 +1,8 @@
+import type { SvgIconComponent } from '@mui/icons-material';
 import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
 import Filter1Icon from '@mui/icons-material/Filter1';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
+import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
 import LibraryBooksRoundedIcon from '@mui/icons-material/LibraryBooksRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded';
@@ -8,7 +10,9 @@ import PermIdentityRoundedIcon from '@mui/icons-material/PermIdentityRounded';
 
 import { ROUTES } from './routes';
 
-export const PAGES = [
+type PageEntry = { name: string; href: string; icon: SvgIconComponent; isNew?: boolean };
+
+export const PAGES: PageEntry[] = [
   {
     name: 'dashboard',
     href: ROUTES.DASHBOARD,
@@ -33,6 +37,12 @@ export const PAGES = [
     name: 'publisher',
     href: ROUTES.PUBLISHER,
     icon: PermIdentityRoundedIcon,
+  },
+  {
+    name: 'metrics',
+    href: ROUTES.METRICS,
+    icon: InsightsRoundedIcon,
+    isNew: true,
   },
 ];
 

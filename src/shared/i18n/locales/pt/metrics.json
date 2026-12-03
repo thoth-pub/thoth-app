@@ -1,0 +1,13 @@
+{
+  "title": "Métricas",
+  "unavailable": "O seu painel de métricas ainda não está disponível.",
+  "upsellTitle": "Métricas para os seus livros e capítulos",
+  "upsellBody": "Veja downloads e leitura por país, em todas as plataformas para as quais a Thoth distribui, num único painel para a sua editora. As métricas estão incluídas no Thoth Sphinx e no Thoth Pyramid.",
+  "plans": "Ver os planos Sphinx e Pyramid",
+  "contact": "Pronto para mudar de plano? Contacte-nos em",
+  "previewDownloads": "Downloads",
+  "previewCountries": "Países",
+  "previewPlatforms": "Plataformas",
+  "dashboardBody": "Utilização dos seus livros e capítulos em todas as plataformas, mantida atualizada pelo Thoth.",
+  "openDashboard": "Abrir o painel de métricas (abre num novo separador)"
+}

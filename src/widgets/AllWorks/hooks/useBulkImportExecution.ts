@@ -9,6 +9,7 @@ import {
   extractErrorMessage,
   ImportExecutionError,
 } from '@/src/entities/work/model/import-execution.error';
+import { trackEvent } from '@/src/shared/analytics';
 import type {
   CsvImportPreExecutionViolation,
   ImportExecutionFailure,
@@ -187,7 +188,10 @@ export const useBulkImportExecution = () => {
     // An ONIX plan is counted in execution units, a CSV plan in top-level works (thoth-app#187).
     const total = plan.onix === undefined ? plan.works.length : (plan.execution?.units.length ?? 0);
 
+    const startedAt = Date.now();
+
     dispatch({ type: 'start', source, total });
+    trackEvent('Import', 'start', source.type, total);
 
     // Whether the run reported any progress at all. The pre-execution refusal comes before the first reading, so a
     // refusal that followed one is not what it claims to be and is reported as the unknown failure it then is.
@@ -203,6 +207,8 @@ export const useBulkImportExecution = () => {
     try {
       await bulkCreateWorks(plan, observer, isStatusEditable);
       dispatch({ type: 'succeed', occurredAt: new Date().toISOString() });
+      trackEvent('Import', 'succeeded', source.type, total);
+      trackEvent('Import', 'duration_seconds', 'succeeded', Math.round((Date.now() - startedAt) / 1000));
     } catch (error) {
       // The rejection is handled here, so it never surfaces as an unhandled rejection; the
       // failure state is what the user sees, the toast from useBulkCreateWorks is supplementary.
@@ -211,6 +217,7 @@ export const useBulkImportExecution = () => {
         // warning applies; any other failure keeps it.
         const { total: works, violations } = error.context;
 
+        trackEvent('Import', 'rejected', source.type, works);
         dispatch({
           type: 'reject',
           rejection: { total: works, completed: 0, issuedMutations: 0, violations, message: error.message },
@@ -220,7 +227,10 @@ export const useBulkImportExecution = () => {
         return;
       }
 
-      dispatch({ type: 'fail', failure: toFailure(error, plan, total), occurredAt: new Date().toISOString() });
+      const failure = toFailure(error, plan, total);
+      trackEvent('Import', 'failed', source.type, failure.completed);
+      trackEvent('Import', 'duration_seconds', 'failed', Math.round((Date.now() - startedAt) / 1000));
+      dispatch({ type: 'fail', failure, occurredAt: new Date().toISOString() });
     }
   };
 
