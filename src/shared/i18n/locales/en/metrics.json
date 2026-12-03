@@ -7,5 +7,7 @@
   "contact": "Ready to upgrade? Contact us at",
   "previewDownloads": "Downloads",
   "previewCountries": "Countries",
-  "previewPlatforms": "Platforms"
+  "previewPlatforms": "Platforms",
+  "dashboardBody": "Usage of your books and chapters across platforms, kept up to date by Thoth.",
+  "openDashboard": "Open your metrics dashboard (opens in a new tab)"
 }

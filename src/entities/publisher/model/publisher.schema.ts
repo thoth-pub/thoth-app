@@ -16,6 +16,17 @@ export const GET_PUBLISHER = graphql(`
   }
 `);
 
+// Public publisher field set by superusers only. Read on its own so the shared
+// publisher fragment and its entity mapping stay unchanged.
+export const GET_PUBLISHER_METRICS_DASHBOARD_URL = graphql(`
+  query GetPublisherMetricsDashboardUrl($publisherId: Uuid!) {
+    publisher(publisherId: $publisherId) {
+      publisherId
+      metricsDashboardUrl
+    }
+  }
+`);
+
 export const GET_PUBLISHER_ADMIN = graphql(`
   query GetPublisherAdmin($publisherId: Uuid!) {
     publisher(publisherId: $publisherId) {
