@@ -122,12 +122,12 @@ describe('PublisherPackagePanel', () => {
       expect(screen.getByRole('dialog', { name: 'Your package: Thoth Oasis' })).toHaveAttribute('aria-modal', 'true');
       expect(panel.getByText('Your package')).toBeInTheDocument();
       expect(panel.getByRole('img', { name: 'Thoth Oasis' })).toHaveAttribute('src', '/package-logos/oasis-lockup.png');
-      expect(panel.getByRole('heading', { level: 2, name: 'Free package' })).toBeInTheDocument();
+      expect(panel.getByRole('heading', { level: 2, name: 'Metadata package' })).toBeInTheDocument();
       expect(panel.getByText(packageEn.oasis.description)).toBeInTheDocument();
     });
 
     it.each([
-      [ThothPackage.Oasis, 'Free package', packageEn.oasis.features],
+      [ThothPackage.Oasis, 'Metadata package', packageEn.oasis.features],
       [ThothPackage.Obelisk, 'Distribution package', ['Everything in Oasis', ...packageEn.obelisk.features]],
       [ThothPackage.Sphinx, 'Insights package', ['Everything in Oasis and Obelisk', ...packageEn.sphinx.features]],
       [

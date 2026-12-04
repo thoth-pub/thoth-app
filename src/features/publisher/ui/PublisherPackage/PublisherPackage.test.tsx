@@ -79,7 +79,7 @@ afterEach(() => {
 describe('PublisherPackage', () => {
   describe('in the expanded menu', () => {
     it.each([
-      [ThothPackage.Oasis, 'Thoth Oasis', 'Free package'],
+      [ThothPackage.Oasis, 'Thoth Oasis', 'Metadata package'],
       [ThothPackage.Obelisk, 'Thoth Obelisk', 'Distribution package'],
       [ThothPackage.Sphinx, 'Thoth Sphinx', 'Insights package'],
       [ThothPackage.Pyramid, 'Thoth Pyramid', 'All-in-one package'],
@@ -157,7 +157,7 @@ describe('PublisherPackage', () => {
 
       renderPackage();
 
-      const control = getControl("Thoth Oasis, Free package. See what's included");
+      const control = getControl("Thoth Oasis, Metadata package. See what's included");
 
       await user.click(control);
 
@@ -175,7 +175,7 @@ describe('PublisherPackage', () => {
 
       renderPackage();
 
-      const control = getControl("Thoth Oasis, Free package. See what's included");
+      const control = getControl("Thoth Oasis, Metadata package. See what's included");
 
       await user.tab();
       expect(control).toHaveFocus();
@@ -199,11 +199,14 @@ describe('PublisherPackage', () => {
 
       renderPackage();
 
-      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await user.click(getControl("Thoth Oasis, Metadata package. See what's included"));
       await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
       await waitForPanelToClose();
 
-      expect(getControl("Thoth Oasis, Free package. See what's included")).toHaveAttribute('aria-expanded', 'false');
+      expect(getControl("Thoth Oasis, Metadata package. See what's included")).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
     });
 
     it('starts every opening from the next package up', async () => {
@@ -211,7 +214,7 @@ describe('PublisherPackage', () => {
 
       renderPackage();
 
-      const control = getControl("Thoth Oasis, Free package. See what's included");
+      const control = getControl("Thoth Oasis, Metadata package. See what's included");
 
       await user.click(control);
 
@@ -251,7 +254,7 @@ describe('PublisherPackage', () => {
       const user = userEvent.setup();
       const { rerender } = renderPackage();
 
-      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await user.click(getControl("Thoth Oasis, Metadata package. See what's included"));
       await screen.findByRole('dialog');
 
       configMock.mockReturnValue(interruption);
@@ -263,7 +266,7 @@ describe('PublisherPackage', () => {
       configMock.mockReturnValue(loaded(ThothPackage.Oasis));
       rerender(tree());
 
-      const control = getControl("Thoth Oasis, Free package. See what's included");
+      const control = getControl("Thoth Oasis, Metadata package. See what's included");
 
       expect(control).toHaveAttribute('aria-expanded', 'false');
       expect(control).toHaveAttribute('data-package-panel', 'closed');
@@ -276,7 +279,7 @@ describe('PublisherPackage', () => {
       const user = userEvent.setup();
       const { rerender } = renderPackage();
 
-      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await user.click(getControl("Thoth Oasis, Metadata package. See what's included"));
       await screen.findByRole('dialog');
 
       // Another publisher on the same package.
@@ -284,7 +287,10 @@ describe('PublisherPackage', () => {
       rerender(tree());
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(getControl("Thoth Oasis, Free package. See what's included")).toHaveAttribute('aria-expanded', 'false');
+      expect(getControl("Thoth Oasis, Metadata package. See what's included")).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
       expect(configMock).toHaveBeenLastCalledWith('publisher-2');
     });
 
@@ -292,7 +298,7 @@ describe('PublisherPackage', () => {
       const user = userEvent.setup();
       const { rerender } = renderPackage();
 
-      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await user.click(getControl("Thoth Oasis, Metadata package. See what's included"));
       await screen.findByRole('dialog', { name: 'Your package: Thoth Oasis' });
 
       configMock.mockReturnValue(loaded(ThothPackage.Sphinx));
@@ -309,7 +315,7 @@ describe('PublisherPackage', () => {
       const user = userEvent.setup();
       const { rerender } = renderPackage();
 
-      await user.click(getControl("Thoth Oasis, Free package. See what's included"));
+      await user.click(getControl("Thoth Oasis, Metadata package. See what's included"));
 
       const dialog = await screen.findByRole('dialog');
 
