@@ -48,10 +48,13 @@ type NavigationGroupProps = {
 // nothing about which pages exist or who may reach them.
 //
 // APP-PKG-MENU-01 makes the group the one part of the shell that gives way on a
-// short window: the list of destinations scrolls inside its own border, while
-// the logo above it and the account area below it keep their height. The list
-// has no minimum height. On a window too short for the fixed parts alone it
-// shrinks to nothing, and below that the bottom of the menu is cut off.
+// short window, while the logo above it and the account area below it keep
+// their height. A hidden publisher selector goes first: its empty place shrinks
+// to nothing before anything else moves (the classes that do it are the
+// selector's own, in `ChangeActivePublisher`). Then the list of destinations
+// scrolls inside its own border. The list has no minimum height. On a window
+// too short for the fixed parts alone it shrinks to nothing, and below that the
+// bottom of the menu is cut off.
 //
 // A list that scrolls says so in the expanded menu, with a thin scrollbar in
 // the colour of its border. The browser draws it only while the list is taller
@@ -230,7 +233,16 @@ const Navigation = ({ mode = 'publisher' }: NavigationProps) => {
                   </IconButton>
                 </div>
 
-                <Typography color="primary" component="span" variant="body2" className="overflow-hidden text-ellipsis">
+                {/* The line keeps its height while there is no email to show: the
+                    app has no user for a moment whenever the access token is
+                    renewed, and a box that changed height then would make the
+                    list above it hop on a short window. */}
+                <Typography
+                  color="primary"
+                  component="span"
+                  variant="body2"
+                  className="min-h-[1lh] overflow-hidden text-ellipsis"
+                >
                   {user.email}
                 </Typography>
                 {isUserMenuOpen && <ContentLanguage />}
