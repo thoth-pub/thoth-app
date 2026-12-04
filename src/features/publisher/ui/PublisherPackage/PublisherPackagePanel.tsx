@@ -137,19 +137,23 @@ const HigherPackage = ({ info, buildsOn, features, isOpen, onToggle }: HigherPac
 
 type PanelContentProps = {
   info: PackageInfo;
+  expandedPackage?: PackageKey;
   onClose: () => void;
 };
 
 // Mounted only while the panel is open, so every opening starts from the same
-// state: the next package up is the one shown open.
-const PanelContent = ({ info, onClose }: PanelContentProps) => {
+// state: one higher package is shown open. It is the next package up, unless
+// the opening asks for another one that is above the publisher's own.
+const PanelContent = ({ info, expandedPackage, onClose }: PanelContentProps) => {
   const { t } = useTypedTranslation({ namespace: NAMESPACES.enum.package });
 
   const higherPackages = getHigherPackages(info);
   const previousPackage = getPreviousPackage(info);
   const isTopPackage = higherPackages.length === 0;
 
-  const [expandedKey, setExpandedKey] = useState<PackageKey | null>(higherPackages[0]?.key ?? null);
+  const [expandedKey, setExpandedKey] = useState<PackageKey | null>(
+    () => (higherPackages.find((entry) => entry.key === expandedPackage) ?? higherPackages.at(0))?.key ?? null,
+  );
 
   const featuresOf = (entry: PackageInfo) =>
     Array.from({ length: entry.featureCount }, (_, index) => t(`${entry.key}.features.${index}`));
@@ -275,6 +279,11 @@ type PublisherPackagePanelProps = {
   info: PackageInfo;
   /** The menu control the panel opens beside; `null` while the panel is closed. */
   anchorEl: HTMLElement | null;
+  /**
+   * A higher package to show open at this opening. It is used only when it is above the publisher's own package;
+   * otherwise the next package up is shown open, as it is when the panel is opened from the menu.
+   */
+  expandedPackage?: PackageKey;
   onClose: () => void;
 };
 
@@ -291,9 +300,10 @@ type PublisherPackagePanelProps = {
 // nothing: what a user can do is decided by the Thoth API.
 //
 // The panel is a modal dialog beside the menu. Focus moves into it when it
-// opens and returns to the menu control when it closes; Escape and a click
-// outside both close it.
-const PublisherPackagePanel = ({ info, anchorEl, onClose }: PublisherPackagePanelProps) => {
+// opens and returns, when it closes, to the control that opened it: the menu
+// control, or a control elsewhere in the app that asked for the panel
+// (APP-PKG-MENU-02, thoth-app#352). Escape and a click outside both close it.
+const PublisherPackagePanel = ({ info, anchorEl, expandedPackage, onClose }: PublisherPackagePanelProps) => {
   const { t } = useTypedTranslation({ namespace: NAMESPACES.enum.package });
   const isTopPackage = getHigherPackages(info).length === 0;
 
@@ -315,7 +325,7 @@ const PublisherPackagePanel = ({ info, anchorEl, onClose }: PublisherPackagePane
         },
       }}
     >
-      <PanelContent info={info} onClose={onClose} />
+      <PanelContent info={info} expandedPackage={expandedPackage} onClose={onClose} />
     </Popover>
   );
 };

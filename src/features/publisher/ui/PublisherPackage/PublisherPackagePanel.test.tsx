@@ -20,7 +20,7 @@ vi.mock('next/image', () => ({
   default: (props: Record<string, unknown>) => <img {...(props as object)} />,
 }));
 
-import { getPackageInfo, type PackageInfo } from './packages';
+import { getPackageInfo, type PackageInfo, type PackageKey } from './packages';
 import PublisherPackagePanel from './PublisherPackagePanel';
 
 /** The app's English copy, so what is asserted is what a publisher reads. */
@@ -54,13 +54,14 @@ const infoFor = (code: ThothPackage): PackageInfo => {
 type HarnessProps = {
   info: PackageInfo;
   isOpen?: boolean;
+  expandedPackage?: PackageKey;
   onClose?: () => void;
 };
 
 const ignoreClose = () => {};
 
 // The panel opens beside a control in the menu; a plain button stands in for it.
-const Harness = ({ info, isOpen = true, onClose = ignoreClose }: HarnessProps) => {
+const Harness = ({ info, isOpen = true, expandedPackage, onClose = ignoreClose }: HarnessProps) => {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
   return (
@@ -69,14 +70,19 @@ const Harness = ({ info, isOpen = true, onClose = ignoreClose }: HarnessProps) =
         <button type="button" ref={setAnchorEl}>
           menu control
         </button>
-        <PublisherPackagePanel info={info} anchorEl={isOpen ? anchorEl : null} onClose={onClose} />
+        <PublisherPackagePanel
+          info={info}
+          anchorEl={isOpen ? anchorEl : null}
+          expandedPackage={expandedPackage}
+          onClose={onClose}
+        />
       </ThemeProvider>
     </I18nextProvider>
   );
 };
 
-const openPanel = async (code: ThothPackage, onClose?: () => void) => {
-  render(<Harness info={infoFor(code)} onClose={onClose} />);
+const openPanel = async (code: ThothPackage, onClose?: () => void, expandedPackage?: PackageKey) => {
+  render(<Harness info={infoFor(code)} expandedPackage={expandedPackage} onClose={onClose} />);
 
   return within(await screen.findByRole('dialog'));
 };
@@ -195,6 +201,62 @@ describe('PublisherPackagePanel', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });
 
+    // APP-PKG-MENU-02 (thoth-app#352): an opening can ask for a higher package
+    // other than the next one up, as the button of the Metrics page does.
+    it.each([
+      [ThothPackage.Oasis, 'sphinx', 'Sphinx', 'Obelisk', packageEn.sphinx.features],
+      [ThothPackage.Oasis, 'pyramid', 'Pyramid', 'Sphinx', packageEn.pyramid.features],
+      [ThothPackage.Oasis, 'obelisk', 'Obelisk', 'Oasis', packageEn.obelisk.features],
+      [ThothPackage.Obelisk, 'pyramid', 'Pyramid', 'Sphinx', packageEn.pyramid.features],
+    ] as const)(
+      'opens %s on the higher package an opening asks for (%s)',
+      async (code, asked, shown, buildsOn, features) => {
+        const panel = await openPanel(code, undefined, asked);
+
+        const region = panel.getByRole('region', { name: new RegExp(`^Thoth ${shown}`) });
+
+        expect(panel.getByRole('button', { name: new RegExp(`^Thoth ${shown}`) })).toHaveAttribute(
+          'aria-expanded',
+          'true',
+        );
+        expect(within(region).getByText(`Everything in ${buildsOn}, plus:`)).toBeInTheDocument();
+        expect(itemsOf(within(region).getByRole('list'))).toEqual(features);
+        // Still one package open at a time: the next one up is closed.
+        expect(panel.getAllByRole('region')).toHaveLength(1);
+        // The publisher did not open it, so it is not reported as opened.
+        expect(trackEventMock).not.toHaveBeenCalled();
+      },
+    );
+
+    // What the publisher has is the panel's to know. A package that is not
+    // above the publisher's own is not in the list, so nothing changes.
+    it.each([
+      [ThothPackage.Sphinx, 'sphinx', 'Pyramid'],
+      [ThothPackage.Sphinx, 'oasis', 'Pyramid'],
+      [ThothPackage.Obelisk, 'obelisk', 'Sphinx'],
+      [ThothPackage.Obelisk, 'oasis', 'Sphinx'],
+    ] as const)('opens %s on the next package up when an opening asks for %s', async (code, asked, next) => {
+      const panel = await openPanel(code, undefined, asked);
+
+      expect(panel.getByRole('button', { name: new RegExp(`^Thoth ${next}`) })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      expect(panel.getByRole('region', { name: new RegExp(`^Thoth ${next}`) })).toBeInTheDocument();
+      expect(panel.getAllByRole('region')).toHaveLength(1);
+    });
+
+    it('lets the publisher open another package after an opening that asked for one', async () => {
+      const user = userEvent.setup();
+      const panel = await openPanel(ThothPackage.Oasis, undefined, 'sphinx');
+
+      await user.click(panel.getByRole('button', { name: /^Thoth Pyramid/ }));
+
+      expect(panel.getByRole('button', { name: /^Thoth Sphinx/ })).toHaveAttribute('aria-expanded', 'false');
+      expect(panel.getByRole('button', { name: /^Thoth Pyramid/ })).toHaveAttribute('aria-expanded', 'true');
+      expect(trackEventMock.mock.calls).toEqual([['Package', 'package_expand', 'pyramid']]);
+    });
+
     it('opens one package at a time and reports each one opened', async () => {
       const user = userEvent.setup();
       const panel = await openPanel(ThothPackage.Oasis);
@@ -294,6 +356,18 @@ describe('PublisherPackagePanel', () => {
       expect(trackEventMock).toHaveBeenCalledWith('Package', 'bespoke_click', 'pyramid');
       expect(trackEventMock).toHaveBeenCalledWith('Package', 'contact_click', 'pyramid');
     });
+
+    it.each(['sphinx', 'pyramid'] as const)(
+      'shows the highest package the same when an opening asks for %s',
+      async (asked) => {
+        const panel = await openPanel(ThothPackage.Pyramid, undefined, asked);
+
+        expect(panel.queryByRole('heading', { name: 'Go further' })).not.toBeInTheDocument();
+        expect(higherPackageNames(panel)).toEqual([]);
+        expect(panel.queryByRole('region')).not.toBeInTheDocument();
+        expect(panel.getByRole('link', { name: opensInNewTab('bespoke services') })).toBeInTheDocument();
+      },
+    );
   });
 
   describe('closing', () => {

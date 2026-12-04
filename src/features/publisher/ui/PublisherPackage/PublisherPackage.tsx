@@ -3,7 +3,7 @@
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { ButtonBase, Skeleton, Tooltip } from '@mui/material';
 import Image from 'next/image';
-import { type MouseEvent, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 
 import usePublisherServiceConfiguration from '@/src/entities/publisher/api/hooks/usePublisherServiceConfiguration';
 import usePublisherStateMachine from '@/src/entities/publisher/store/hooks/usePublisherStateMachine';
@@ -11,8 +11,22 @@ import { trackEvent } from '@/src/shared/analytics';
 import useTypedTranslation from '@/src/shared/hooks/useTypedTranslation';
 import { NAMESPACES } from '@/src/shared/i18n/model/i18n.types';
 
-import { getPackageInfo, type PackageInfo } from './packages';
+import { type PackagePanelSource, registerPackagePanel } from './packagePanel';
+import { getPackageInfo, type PackageInfo, type PackageKey } from './packages';
 import PublisherPackagePanel, { PACKAGE_EVENT_CATEGORY } from './PublisherPackagePanel';
+
+// The event reported when a control elsewhere in the app opens the panel, by
+// where the request comes from. A press on the menu control is `panel_open`.
+const REQUESTED_OPENING_EVENTS: Record<PackagePanelSource, string> = {
+  metrics: 'panel_open_metrics',
+};
+
+type PanelOpening = {
+  /** The menu control, which the panel opens beside. */
+  anchorEl: HTMLElement;
+  /** The higher package a request asked to see open. A press on the menu control asks for none. */
+  expandedPackage?: PackageKey;
+};
 
 type PackageControlProps = {
   info: PackageInfo;
@@ -23,16 +37,35 @@ type PackageControlProps = {
 //
 // Whether the panel is open is this component's own state, and
 // `PublisherPackage` renders it only while a package is known. When the control
-// leaves the menu, that state goes with it, so the panel opens on a click and
+// leaves the menu, that state goes with it. So the panel opens when a person
+// presses this control, or presses a control elsewhere in the app that asks for
+// the panel while this one is in the menu (APP-PKG-MENU-02, thoth-app#352), and
 // at no other time.
 const PackageControl = ({ info, isCompact }: PackageControlProps) => {
   const { t } = useTypedTranslation({ namespace: NAMESPACES.enum.package });
 
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [opening, setOpening] = useState<PanelOpening | null>(null);
+  const controlRef = useRef<HTMLButtonElement>(null);
+
+  // While it is in the menu, the control serves the requests for its panel that
+  // other controls make through `useOpenPackagePanel`. A request sets the same
+  // state as a press on the control, so nothing of it outlives the control.
+  useEffect(
+    () =>
+      registerPackagePanel(({ source, expandedPackage }) => {
+        const control = controlRef.current;
+
+        if (!control) return;
+
+        trackEvent(PACKAGE_EVENT_CATEGORY, REQUESTED_OPENING_EVENTS[source], info.key);
+        setOpening({ anchorEl: control, expandedPackage });
+      }),
+    [info.key],
+  );
 
   const label = t(`${info.key}.label`);
   const hint = t('seeWhatsIncluded');
-  const isOpen = anchorEl !== null;
+  const isOpen = opening !== null;
 
   const controlProps = {
     'aria-haspopup': 'dialog',
@@ -43,7 +76,7 @@ const PackageControl = ({ info, isCompact }: PackageControlProps) => {
     'data-package-panel': isOpen ? 'open' : 'closed',
     onClick: (event: MouseEvent<HTMLElement>) => {
       trackEvent(PACKAGE_EVENT_CATEGORY, 'panel_open', info.key);
-      setAnchorEl(event.currentTarget);
+      setOpening({ anchorEl: event.currentTarget });
     },
     sx: {
       backgroundColor: info.tint,
@@ -82,6 +115,7 @@ const PackageControl = ({ info, isCompact }: PackageControlProps) => {
         >
           <ButtonBase
             {...controlProps}
+            ref={controlRef}
             className="h-10 w-10 shrink-0 rounded-(--border-nav-radius) border border-(--color-nav-border) p-1 aria-expanded:border-(--color-primary)"
           >
             {mark}
@@ -90,6 +124,7 @@ const PackageControl = ({ info, isCompact }: PackageControlProps) => {
       ) : (
         <ButtonBase
           {...controlProps}
+          ref={controlRef}
           className="flex min-h-13 w-full items-center justify-start gap-2 rounded-t-[calc(var(--border-nav-radius)-1px)] border-b border-(--color-nav-border) py-1.5 pr-2.5 pl-3.5 text-left text-(--color-typography)"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center">{mark}</span>
@@ -105,7 +140,12 @@ const PackageControl = ({ info, isCompact }: PackageControlProps) => {
         </ButtonBase>
       )}
 
-      <PublisherPackagePanel info={info} anchorEl={anchorEl} onClose={() => setAnchorEl(null)} />
+      <PublisherPackagePanel
+        info={info}
+        anchorEl={opening?.anchorEl ?? null}
+        expandedPackage={opening?.expandedPackage}
+        onClose={() => setOpening(null)}
+      />
     </>
   );
 };
