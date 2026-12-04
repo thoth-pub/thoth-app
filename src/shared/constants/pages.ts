@@ -8,9 +8,17 @@ import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded';
 import PermIdentityRoundedIcon from '@mui/icons-material/PermIdentityRounded';
 
+import { IS_METRICS_PAGE_ENABLED } from './featureSwitches';
 import { ROUTES } from './routes';
 
 type PageEntry = { name: string; href: string; icon: SvgIconComponent; isNew?: boolean };
+
+const METRICS_PAGE: PageEntry = {
+  name: 'metrics',
+  href: ROUTES.METRICS,
+  icon: InsightsRoundedIcon,
+  isNew: true,
+};
 
 export const PAGES: PageEntry[] = [
   {
@@ -38,12 +46,9 @@ export const PAGES: PageEntry[] = [
     href: ROUTES.PUBLISHER,
     icon: PermIdentityRoundedIcon,
   },
-  {
-    name: 'metrics',
-    href: ROUTES.METRICS,
-    icon: InsightsRoundedIcon,
-    isNew: true,
-  },
+  // APP-METRICS-HOLD-01 (thoth-app#350): Metrics is a destination only while
+  // its page is switched on.
+  ...(IS_METRICS_PAGE_ENABLED ? [METRICS_PAGE] : []),
 ];
 
 // APP-ADM-01 (ADR-0010): the destinations of the global Admin shell.

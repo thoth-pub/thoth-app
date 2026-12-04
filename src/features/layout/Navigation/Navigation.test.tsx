@@ -79,13 +79,16 @@ const FORMER_STAFF_GROUP = 'staff';
 // APP-ADM-01 (ADR-0010): the publisher workspace no longer sits under `/admin`.
 // These are the exact destinations of the publisher shell, with the exact
 // root-level routes they must carry.
+//
+// APP-METRICS-HOLD-01 (thoth-app#350): Metrics is not among them while its page
+// is switched off (`IS_METRICS_PAGE_ENABLED`). `['metrics', '/metrics']` comes
+// back here, as the last entry, together with the switch.
 const PUBLISHER_CONTEXT_DESTINATIONS = [
   ['dashboard', '/dashboard'],
   ['books', '/works'],
   ['series', '/series'],
   ['sets', '/sets'],
   ['publisher', '/publisher'],
-  ['metrics', '/metrics'],
 ] as const;
 
 // The Admin shell's own destinations - and only these in this slice. No
@@ -143,6 +146,31 @@ describe('Navigation', () => {
 
       expect(publisherContext.getAllByRole('link')).toHaveLength(PUBLISHER_CONTEXT_DESTINATIONS.length);
     });
+
+    // APP-METRICS-HOLD-01 (thoth-app#350): the real menu with the real switch.
+    // The collapsed menu shows icons only, so the link's address is what tells.
+    it.each([
+      ['an ordinary publisher user', 'expanded', false],
+      ['an ordinary publisher user', 'collapsed', false],
+      ['Thoth staff working in a publisher', 'expanded', true],
+      ['Thoth staff working in a publisher', 'collapsed', true],
+    ] as const)(
+      'shows no Metrics destination to %s in the %s menu while the Metrics page is switched off',
+      (_case, state, isSuperuser) => {
+        if (state === 'collapsed') collapse();
+        useUserMock.mockReturnValue({ user: createUser(isSuperuser), isAuthoritative: true });
+
+        renderNavigation('publisher');
+
+        const addresses = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+
+        expect(addresses).toContain('/dashboard');
+        expect(addresses).not.toContain('/metrics');
+        expect(screen.queryByText('metrics')).not.toBeInTheDocument();
+        // Metrics was the only destination tagged as new.
+        expect(screen.queryByText('new')).not.toBeInTheDocument();
+      },
+    );
 
     it('exposes no Admin destinations at all, not even to an authoritative superuser', () => {
       useUserMock.mockReturnValue({ user: createUser(true), isAuthoritative: true });
