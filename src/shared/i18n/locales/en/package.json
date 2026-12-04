@@ -14,7 +14,7 @@
   "topPackageContact": "or contact us at",
   "oasis": {
     "label": "Metadata package",
-    "description": "A free, self-service foundation for open access publishers: metadata management, platform integrations, and industry-standard exports in one place.",
+    "description": "A self-service foundation for open access publishers: metadata management, platform integrations, and industry-standard exports in one place.",
     "features": [
       "Metadata management for books and chapters",
       "Integrates with OMP and other publishing workflows",

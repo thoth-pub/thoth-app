@@ -284,11 +284,11 @@ type PublisherPackagePanelProps = {
 // It is general package information and not a statement of this publisher's
 // own settings. The labels and the feature lists were taken from the package
 // cards on thoth.pub, and the descriptions are shorter versions of theirs; a
-// change to the website does not reach the app by itself. One label is the
-// app's own: Oasis is "Metadata package" here by decision on thoth-app#346,
-// which is not the label of its card. The panel shows no prices and nothing
-// as locked, and it gates nothing: what a user can do is decided by the Thoth
-// API.
+// change to the website does not reach the app by itself. Oasis differs, by
+// decisions on thoth-app#346: its label, "Metadata package", was chosen there
+// and was not taken from its card, and the word "free" was left out of its
+// description. The panel shows no prices and nothing as locked, and it gates
+// nothing: what a user can do is decided by the Thoth API.
 //
 // The panel is a modal dialog beside the menu. Focus moves into it when it
 // opens and returns to the menu control when it closes; Escape and a click
