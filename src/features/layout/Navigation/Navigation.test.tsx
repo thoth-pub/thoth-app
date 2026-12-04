@@ -79,6 +79,10 @@ const FORMER_STAFF_GROUP = 'staff';
 // APP-ADM-01 (ADR-0010): the publisher workspace no longer sits under `/admin`.
 // These are the exact destinations of the publisher shell, with the exact
 // root-level routes they must carry.
+//
+// APP-METRICS-HOLD-01 (thoth-app#350): Metrics, the last entry, is among them
+// only while its page is switched on (`IS_METRICS_PAGE_ENABLED`). This list
+// follows the real switch: when the switch is turned off, the entry goes too.
 const PUBLISHER_CONTEXT_DESTINATIONS = [
   ['dashboard', '/dashboard'],
   ['books', '/works'],
@@ -143,6 +147,35 @@ describe('Navigation', () => {
 
       expect(publisherContext.getAllByRole('link')).toHaveLength(PUBLISHER_CONTEXT_DESTINATIONS.length);
     });
+
+    // APP-METRICS-HOLD-01 (thoth-app#350): the real menu with the real switch,
+    // for both kinds of user and in both forms of the menu. The collapsed menu
+    // shows icons only, so the links' addresses are what tell. When the switch
+    // is turned off, turn this test round: the same menu, without `/metrics`.
+    it.each([
+      ['an ordinary publisher user', 'expanded', false],
+      ['an ordinary publisher user', 'collapsed', false],
+      ['Thoth staff working in a publisher', 'expanded', true],
+      ['Thoth staff working in a publisher', 'collapsed', true],
+    ] as const)(
+      'shows the Metrics destination to %s in the %s menu while the Metrics page is switched on',
+      (_case, state, isSuperuser) => {
+        if (state === 'collapsed') collapse();
+        useUserMock.mockReturnValue({ user: createUser(isSuperuser), isAuthoritative: true });
+
+        renderNavigation('publisher');
+
+        const publisherContext = within(screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP }));
+        const addresses = publisherContext.getAllByRole('link').map((link) => link.getAttribute('href'));
+
+        // The menu's own links, in order: no more and no fewer.
+        expect(addresses).toEqual(PUBLISHER_CONTEXT_DESTINATIONS.map(([, href]) => href));
+        expect(addresses).toContain('/metrics');
+        // Metrics is the only destination tagged as new, and the tag needs the
+        // expanded menu's room.
+        expect(publisherContext.queryAllByText('new')).toHaveLength(state === 'expanded' ? 1 : 0);
+      },
+    );
 
     it('exposes no Admin destinations at all, not even to an authoritative superuser', () => {
       useUserMock.mockReturnValue({ user: createUser(true), isAuthoritative: true });
