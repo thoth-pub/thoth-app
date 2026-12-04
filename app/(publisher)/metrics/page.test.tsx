@@ -2,7 +2,7 @@
  * Route coverage for the real server component `app/(publisher)/metrics/page.tsx`
  * (APP-METRICS-HOLD-01, thoth-app#350). It mocks the auth infrastructure, the
  * widget and the Metrics switch, and observes what the real page does: the
- * signed-in gate that every workspace page has, then the switch.
+ * signed-in gate that the other menu pages have, then the switch.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,7 +64,7 @@ beforeEach(() => {
 
 describe('MetricsPage (/metrics)', () => {
   it.each([[false], [true]])(
-    'sends a visitor without a session to the sign-in page, like the other workspace pages (switched on: %s)',
+    'sends a visitor without a session to the sign-in page, like the other menu pages (switched on: %s)',
     async (isOn) => {
       featureSwitches.isMetricsPageEnabled = isOn;
       getServerSession.mockResolvedValue(null);
