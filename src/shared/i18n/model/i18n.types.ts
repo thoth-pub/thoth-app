@@ -36,6 +36,7 @@ export const NAMESPACES = z.enum([
   'contributorAdmin',
   'warnings',
   'notifications',
+  'package',
 ]);
 
 export const RESOURCES = z.enum([

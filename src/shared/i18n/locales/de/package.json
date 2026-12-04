@@ -1,0 +1,61 @@
+{
+  "yourPackage": "Ihr Paket",
+  "seeWhatsIncluded": "Leistungen ansehen",
+  "whatsIncluded": "Enthaltene Leistungen",
+  "goFurther": "Mehr erreichen",
+  "close": "Schließen",
+  "everythingInPlus": "Alles aus {{name}}, zusätzlich:",
+  "moreAbout": "Mehr über {{name}}",
+  "upgradeContact": "Bereit für ein Upgrade? Kontaktieren Sie uns unter",
+  "pricing": "Pakete und Preise ansehen",
+  "newTab": "öffnet in neuem Tab",
+  "topPackageLead": "Pyramid enthält alles aus den anderen Paketen. Sie brauchen mehr? Sehen Sie sich unsere",
+  "bespokeServices": "individuellen Leistungen",
+  "topPackageContact": "an oder kontaktieren Sie uns unter",
+  "oasis": {
+    "label": "Metadatenpaket",
+    "description": "Eine Self-Service-Grundlage für Open-Access-Verlage: Metadatenverwaltung, Plattformintegrationen und Exporte in Branchenstandards an einem Ort.",
+    "features": [
+      "Metadatenverwaltung für Bücher und Kapitel",
+      "Anbindung an OMP und andere Publikationsworkflows",
+      "Exporte in ONIX, MARC, KBART, CSV, BibTeX und Crossref XML",
+      "Offene APIs ohne Plattformbindung"
+    ]
+  },
+  "obelisk": {
+    "label": "Distributionspaket",
+    "description": "Baut auf Oasis auf. Ergänzt automatisierte Distribution, Unterstützung bei der DOI-Registrierung, Dateihosting und Archivierung, um die Reichweite Ihres Katalogs zu vergrößern.",
+    "inherits": "Alles aus Oasis",
+    "features": [
+      "Dateihosting über ein globales CDN unter Ihrer eigenen Domain",
+      "Crossref-Mitgliedschaft und automatisierte DOI-Registrierung",
+      "Distribution an Plattformen, Aggregatoren und Discovery-Indizes",
+      "Langzeitarchivierung und Bestandserhaltung",
+      "Unterstützung bei der Mitgliedschaft in OAPEN und DOAB"
+    ]
+  },
+  "sphinx": {
+    "label": "Insights-Paket",
+    "description": "Baut auf Obelisk auf. Ein einheitlicher, datenschutzfreundlicher Blick darauf, wie Ihre Open-Access-Titel plattformübergreifend gefunden, aufgerufen und genutzt werden.",
+    "inherits": "Alles aus Oasis und Obelisk",
+    "features": [
+      "Normalisierte Nutzungsdaten von den Plattformen, an die Sie ausliefern",
+      "Dashboard im Design Ihres Verlags, um die Nutzung anhand Ihrer Metadaten auszuwerten",
+      "Flexible Aufschlüsselung nach Plattform, Region, Datum und wichtigen Metadatenfeldern",
+      "CSV-Export und PDF-Berichte zum Herunterladen",
+      "Einbettbares Nutzungs-Widget auf Buchebene für Landingpages"
+    ]
+  },
+  "pyramid": {
+    "label": "All-in-one-Paket",
+    "description": "Das All-in-one-Paket von Thoth: Metadaten, Verbreitung, Nutzungsanalysen sowie eine leistungsstarke Website mit Katalog, alles aus einer einzigen Datenquelle.",
+    "inherits": "Alles aus Oasis, Obelisk und Sphinx",
+    "features": [
+      "Website und Katalog, direkt aus Ihren Thoth-Metadaten erzeugt",
+      "Eigene Website mit Katalog unter Ihrer eigenen Domain",
+      "Schnelles, ausfallsicheres Hosting, das mit dem Traffic mitwächst und Verlangsamungen vermeidet",
+      "Integrierter Onlineshop für den Verkauf von Print- und Digitalausgaben",
+      "Datenschutzfreundliche Analysen mit Matomo, als Alternative zu Google Analytics enthalten"
+    ]
+  }
+}

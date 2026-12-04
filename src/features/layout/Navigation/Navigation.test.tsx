@@ -6,6 +6,7 @@ import { theme } from '@/src/shared/theme';
 
 const useUserMock = vi.fn();
 const useUIContextMock = vi.fn(() => ({ isExpanded: true, updateIsExpanded: vi.fn() }));
+const useChangeActivePublisherMock = vi.fn();
 
 vi.mock('@/src/entities/user', () => ({
   useUser: () => useUserMock(),
@@ -27,14 +28,30 @@ vi.mock('../../publisher', () => ({
     <div data-testid="change-active-publisher" data-hidden={String(Boolean(isHidden))} />
   ),
 }));
+// APP-PKG-MENU-01: the stub above stands in for the selector in every test of
+// the shell. The short-window tests at the end of this file also render the
+// real selector, on its own, because the classes that let its hidden place give
+// way are the selector's. Its state seam is stubbed, as in the selector's own
+// tests; nothing else in this file reaches that hook.
+vi.mock('../../publisher/ui/ChangeActivePublisher/useChangeActivePublisher', () => ({
+  useChangeActivePublisher: () => useChangeActivePublisherMock(),
+}));
 // APP-ADM-01: the superuser's publisher-workspace treatment owns its own
 // restoration/Return-to-Admin seam; the shell only decides where it sits and
 // who sees it instead of the selector.
 vi.mock('../../publisher/ui/PublisherOperatingContext/PublisherOperatingContext', () => ({
   default: () => <div data-testid="publisher-operating-context" />,
 }));
+// APP-PKG-MENU-01: the package control reads the publisher's package and owns
+// its panel; the shell only decides where it sits, in which form and in which
+// mode. The stub reports the form it was asked for.
+vi.mock('../../publisher/ui/PublisherPackage/PublisherPackage', () => ({
+  default: ({ isCompact }: { isCompact?: boolean }) => (
+    <div data-testid="publisher-package" data-compact={String(Boolean(isCompact))} />
+  ),
+}));
 vi.mock('../../auth', () => ({
-  SignOutButton: () => null,
+  SignOutButton: () => <div data-testid="sign-out" />,
 }));
 vi.mock('../../i18n/ContentLanguage', () => ({
   default: () => null,
@@ -418,6 +435,242 @@ describe('Navigation', () => {
       expect(publishers).toBeDefined();
       expect(publishers).toHaveClass('items-center', FORMER_RHYTHM);
       expect(publishers?.closest('li')).toHaveClass('py-2', 'px-1.5');
+    });
+  });
+
+  // APP-PKG-MENU-01 (thoth-app#346): where the publisher's package sits in the
+  // shell. What the control shows is its own business and is tested with it.
+  describe('publisher package (APP-PKG-MENU-01)', () => {
+    // One code path for both: each has an active publisher, and the control
+    // reads that publisher's package itself.
+    it.each([
+      ['an ordinary publisher user', false],
+      ['Thoth staff working in a publisher', true],
+    ] as const)('puts the package on top of the account, inside the same box, for %s', (_case, isSuperuser) => {
+      useUserMock.mockReturnValue({ user: createUser(isSuperuser), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const packageControl = screen.getByTestId('publisher-package');
+      const accountBox = packageControl.parentElement as HTMLElement;
+
+      expect(screen.getAllByTestId('publisher-package')).toHaveLength(1);
+      expect(packageControl).toHaveAttribute('data-compact', 'false');
+      expect(accountBox.firstElementChild).toBe(packageControl);
+      expect(within(accountBox).getByText('Alex Doe')).toBeInTheDocument();
+      expect(within(accountBox).getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    it('highlights the account box while the package panel is open', () => {
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      // The control marks itself with `data-package-panel`; the box reads it.
+      expect(screen.getByTestId('publisher-package').parentElement).toHaveClass(
+        'border-(--color-nav-border)',
+        'has-[[data-package-panel=open]]:border-(--color-primary)',
+      );
+    });
+
+    it.each([['expanded'], ['collapsed']] as const)(
+      'shows no package in Admin, which has no publisher (%s)',
+      (state) => {
+        if (state === 'collapsed') collapse();
+        useUserMock.mockReturnValue({ user: createUser(true), isAuthoritative: true });
+
+        renderNavigation('admin');
+
+        expect(screen.queryByTestId('publisher-package')).not.toBeInTheDocument();
+      },
+    );
+
+    it('keeps the account box as it was in Admin', () => {
+      useUserMock.mockReturnValue({ user: createUser(true), isAuthoritative: true });
+
+      renderNavigation('admin');
+
+      expect(screen.getByText('Alex Doe')).toBeInTheDocument();
+      expect(screen.getByText('user@example.com')).toBeInTheDocument();
+    });
+
+    it('shows the package as its icon alone, above sign-out, when the menu is collapsed', () => {
+      collapse();
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const packageControl = screen.getByTestId('publisher-package');
+      const signOut = screen.getByTestId('sign-out');
+
+      expect(screen.getAllByTestId('publisher-package')).toHaveLength(1);
+      expect(packageControl).toHaveAttribute('data-compact', 'true');
+      expect(packageControl.parentElement).toBe(signOut.parentElement);
+      expect(packageControl.nextElementSibling).toBe(signOut);
+      // The account box itself is not shown in the collapsed menu.
+      expect(screen.queryByText('user@example.com')).not.toBeInTheDocument();
+    });
+
+    // The band makes the expanded menu taller, so on a short window the list of
+    // destinations scrolls inside its own border instead of pushing the account
+    // area and sign-out out of view. jsdom measures no pixels, so this is pinned
+    // on the containers that carry it.
+    it('lets the destination list give way on a short window, and keeps the logo, the account and sign-out whole', () => {
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const destinations = screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP });
+      const accountBox = screen.getByTestId('publisher-package').parentElement;
+
+      expect(within(destinations).getByRole('list')).toHaveClass('min-h-0', 'overflow-y-auto');
+      expect(destinations).toHaveClass('min-h-0');
+      expect(destinations.parentElement).toHaveClass('min-h-0');
+      expect(accountBox).toHaveClass('shrink-0');
+      expect(screen.getByTestId('sign-out').parentElement).toHaveClass('shrink-0');
+      // The logo row above the list keeps its height too.
+      expect(screen.getByRole('link', { name: /Thoth Open Metadata logo/i }).parentElement).toHaveClass('shrink-0');
+    });
+
+    // A list that scrolls has to say so, or its last destinations are simply
+    // missing. jsdom draws no scrollbar, so this is pinned on the list's classes.
+    it('gives the destination list a thin scrollbar in the expanded menu', () => {
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const list = within(screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP })).getByRole('list');
+
+      expect(list).toHaveClass('[scrollbar-width:thin]', '[scrollbar-color:var(--color-nav-border)_transparent]');
+      expect(list).not.toHaveClass('scrollbar-hidden');
+    });
+
+    it('keeps the scrollbar hidden in the collapsed menu, which is too narrow for one', () => {
+      collapse();
+      useUserMock.mockReturnValue({ user: createUser(false), isAuthoritative: true });
+
+      renderNavigation('publisher');
+
+      const list = within(screen.getByRole('navigation', { name: PUBLISHER_CONTEXT_GROUP })).getByRole('list');
+
+      expect(list).toHaveClass('scrollbar-hidden');
+      expect(list).not.toHaveClass('[scrollbar-width:thin]');
+    });
+
+    // The account box must not change height while the app has no user for a
+    // moment, which happens whenever the access token is renewed: the list above
+    // it would hop on a short window. The email line is the part that would
+    // collapse.
+    it('keeps the height of the email line while there is no email to show', () => {
+      useUserMock.mockReturnValue({
+        user: { ...createUser(false), firstName: '', lastName: '', email: '' },
+        isAuthoritative: false,
+      });
+
+      renderNavigation('publisher');
+
+      const accountBox = screen.getByTestId('publisher-package').parentElement as HTMLElement;
+      const emailLine = accountBox.querySelector('.MuiTypography-body2');
+
+      expect(emailLine).toBeEmptyDOMElement();
+      expect(emailLine).toHaveClass('min-h-[1lh]');
+    });
+
+    // A selector that is hidden (one publisher, or the collapsed menu) is only
+    // an empty place, and that place goes before the list scrolls: in the real
+    // menu all six destinations then fit a window 44px shorter. The classes
+    // that do it are the selector's own, so these tests render the real
+    // selector instead of this file's stub. jsdom measures no pixels; the
+    // heights measured in a browser are on thoth-app#346.
+    describe('the publisher selector on a short window', () => {
+      const ONE_PUBLISHER = [{ value: 'pub-1', label: 'Publisher One' }];
+      const TWO_PUBLISHERS = [...ONE_PUBLISHER, { value: 'pub-2', label: 'Publisher Two' }];
+
+      type SelectorState = { options: { value: string; label: string }[]; isHidden?: boolean };
+
+      // What the unchanged hook reports for these publishers in this menu state.
+      const stubSelectorHook = ({ options, isHidden = false }: SelectorState) => {
+        useChangeActivePublisherMock.mockReturnValue({
+          activePublisher: options.length > 0 ? { id: options[0].value } : null,
+          publishersOptions: options,
+          hideSelector: options.length <= 1 || isHidden,
+          updateActivePublisher: vi.fn(),
+        });
+      };
+
+      const renderRealSelector = async (initial: SelectorState) => {
+        const { default: RealChangeActivePublisher } = await vi.importActual<
+          typeof import('../../publisher/ui/ChangeActivePublisher/ChangeActivePublisher')
+        >('../../publisher/ui/ChangeActivePublisher/ChangeActivePublisher');
+
+        const selectorIn = (state: SelectorState) => {
+          stubSelectorHook(state);
+
+          return (
+            <ThemeProvider theme={theme}>
+              <RealChangeActivePublisher isHidden={state.isHidden} />
+            </ThemeProvider>
+          );
+        };
+
+        const { rerender } = render(selectorIn(initial));
+
+        return {
+          place: () => screen.getByRole('combobox', { name: 'currentPublisher' }).closest('.MuiFormControl-root'),
+          becomes: (state: SelectorState) => rerender(selectorIn(state)),
+        };
+      };
+
+      const expectToGiveWay = (place: Element | null) => {
+        expect(place).toHaveClass('min-h-0', 'shrink-[999999]', 'overflow-hidden');
+        expect(place).not.toHaveClass('shrink-0');
+      };
+
+      const expectToKeepItsPlace = (place: Element | null) => {
+        expect(place).toHaveClass('shrink-0');
+        expect(place).not.toHaveClass('min-h-0');
+        expect(place).not.toHaveClass('shrink-[999999]');
+        expect(place).not.toHaveClass('overflow-hidden');
+      };
+
+      it('lets a hidden selector give up its place before the list scrolls', async () => {
+        const selector = await renderRealSelector({ options: ONE_PUBLISHER });
+
+        expect(selector.place()).toHaveClass('opacity-0');
+        expectToGiveWay(selector.place());
+      });
+
+      it('never shrinks a selector that is shown', async () => {
+        const selector = await renderRealSelector({ options: TWO_PUBLISHERS });
+
+        expect(selector.place()).toHaveClass('opacity-100');
+        expectToKeepItsPlace(selector.place());
+      });
+
+      // With no user, the hook has no publishers to offer and hides the selector
+      // of someone who has several. Their list must not jump up and back.
+      it('keeps the place of a selector that was shown while the hook hides it for a moment', async () => {
+        const selector = await renderRealSelector({ options: TWO_PUBLISHERS });
+
+        selector.becomes({ options: [] });
+
+        expect(selector.place()).toHaveClass('opacity-0');
+        expectToKeepItsPlace(selector.place());
+
+        selector.becomes({ options: TWO_PUBLISHERS });
+
+        expect(selector.place()).toHaveClass('opacity-100');
+        expectToKeepItsPlace(selector.place());
+      });
+
+      it('gives up the place of a selector that was shown once the menu is collapsed', async () => {
+        const selector = await renderRealSelector({ options: TWO_PUBLISHERS });
+
+        selector.becomes({ options: TWO_PUBLISHERS, isHidden: true });
+
+        expect(selector.place()).toHaveClass('opacity-0');
+        expectToGiveWay(selector.place());
+      });
     });
   });
 });
