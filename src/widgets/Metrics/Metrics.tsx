@@ -6,6 +6,7 @@ import { PublisherCapability } from '@/gql/graphql';
 import { usePublisherStateMachine } from '@/src/entities/publisher';
 import usePublisherMetricsDashboardUrl from '@/src/entities/publisher/api/hooks/usePublisherMetricsDashboardUrl';
 import usePublisherServiceConfiguration from '@/src/entities/publisher/api/hooks/usePublisherServiceConfiguration';
+import { useOpenPackagePanel } from '@/src/features/publisher/ui/PublisherPackage/packagePanel';
 import { NAMESPACES } from '@/src/shared/i18n/model/i18n.types';
 import { ContentSection, Skeleton, TranslatedContent } from '@/src/shared/ui';
 
@@ -13,6 +14,10 @@ import MetricsPreview from './MetricsPreview';
 
 export const PRICING_URL = 'https://thoth.pub/pricing';
 export const CONTACT_EMAIL = 'info@thoth.pub';
+
+// The first of the two packages that the upsell names as including Metrics. The
+// package panel shows it open when the upsell's button opens the panel.
+const UPSELL_PACKAGE = 'sphinx';
 
 // Only an https URL is ever linked; anything else is treated as "no URL".
 export const toSafeDashboardUrl = (value: string | null) => {
@@ -28,7 +33,15 @@ export const toSafeDashboardUrl = (value: string | null) => {
 // The package is never inspected here: the backend's effective capabilities
 // decide whether this publisher has metrics. A failed read shows the neutral
 // "not available" message rather than an upsell a subscriber might wrongly see.
+//
+// APP-PKG-MENU-02 (thoth-app#352): while the menu shows the publisher's package,
+// the upsell's button opens the package panel that belongs to it, and no longer
+// leaves the app for the pricing page. The panel has its own way to that page.
+// The button asks for the panel with one package shown open and still reads
+// nothing about the publisher's own: what the panel shows is the panel's to
+// decide. While the menu shows no package, the button is the pricing link.
 const Metrics = () => {
+  const openPackagePanel = useOpenPackagePanel();
   const { activePublisher } = usePublisherStateMachine();
   const { serviceConfiguration, isLoading, error } = usePublisherServiceConfiguration(activePublisher?.id ?? '');
 
@@ -72,9 +85,19 @@ const Metrics = () => {
                 <Typography>
                   <TranslatedContent content="upsellBody" namespace={NAMESPACES.enum.metrics} />
                 </Typography>
-                <Button variant="contained" href={PRICING_URL} target="_blank" rel="noopener noreferrer">
-                  <TranslatedContent content="plans" namespace={NAMESPACES.enum.metrics} />
-                </Button>
+                {openPackagePanel ? (
+                  <Button
+                    variant="contained"
+                    aria-haspopup="dialog"
+                    onClick={() => openPackagePanel({ source: 'metrics', expandedPackage: UPSELL_PACKAGE })}
+                  >
+                    <TranslatedContent content="plans" namespace={NAMESPACES.enum.metrics} />
+                  </Button>
+                ) : (
+                  <Button variant="contained" href={PRICING_URL} target="_blank" rel="noopener noreferrer">
+                    <TranslatedContent content="plans" namespace={NAMESPACES.enum.metrics} />
+                  </Button>
+                )}
                 <Typography variant="body2">
                   <TranslatedContent content="contact" namespace={NAMESPACES.enum.metrics} />{' '}
                   <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
