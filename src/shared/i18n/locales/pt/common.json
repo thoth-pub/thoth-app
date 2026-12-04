@@ -385,7 +385,8 @@
     "csvChapterIsbn": "{{field}} na linha {{row}}: um Book Chapter não pode ter ISBN no Thoth. Remova-o. Sem ISBN, este importador não cria essa publicação",
     "csvPdfLocationIncomplete": "A linha {{row}} dá um acesso PDF, que precisa tanto de publication_pdf_location_landing_page quanto de publication_pdf_location_full_text_url",
     "csvPdfLocationPlatformRequired": "publication_pdf_location_platform é obrigatório na linha {{row}}, porque a linha dá um acesso PDF",
-    "csvPdfLocationThothPlatform": "publication_pdf_location_platform THOTH na linha {{row}} só pode ser definido por um administrador do Thoth. Escolha outra plataforma"
+    "csvPdfLocationThothPlatform": "publication_pdf_location_platform THOTH na linha {{row}} só pode ser definido por um administrador do Thoth. Escolha outra plataforma",
+    "metricsDashboardUrlNotValid": "Introduza um endereço https completo com nome de anfitrião, como https://metrics.example.org/press, sem espaços nem nome de utilizador, com uma / antes de qualquer ? ou # e com 2048 caracteres no máximo."
   },
   "will be created": "Será criada",
   "warnings": "Avisos",

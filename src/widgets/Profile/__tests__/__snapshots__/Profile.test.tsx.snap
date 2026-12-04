@@ -40,6 +40,9 @@ exports[`Profile > renders snapshot > Profile 1`] = `
       <div
         data-testid="edit-zitadel-id"
       />
+      <div
+        data-testid="edit-metrics-dashboard-url"
+      />
     </div>
   </div>
   <div

@@ -71,6 +71,7 @@ import projectShortnameHelperText from './helperText/projectShortname.md';
 import publicationDateHelperText from './helperText/publicationDate.md';
 import publicationDimensionsHelperText from './helperText/publicationDimensions.md';
 import publicationTypeHelperText from './helperText/publicationType.md';
+import publisherMetricsDashboardUrlHelperText from './helperText/publisherMetricsDashboardUrl.md';
 import publisherNameHelperText from './helperText/publisherName.md';
 import publisherShortnameHelperText from './helperText/publisherShortname.md';
 import publisherUrlHelperText from './helperText/publisherUrl.md';
@@ -168,6 +169,7 @@ const markdownContent: Record<string, string> = {
   'projectShortname-helperText': projectShortnameHelperText,
   'publicationDate-helperText': publicationDateHelperText,
   'publicationType-helperText': publicationTypeHelperText,
+  'publisherMetricsDashboardUrl-helperText': publisherMetricsDashboardUrlHelperText,
   'publisherName-helperText': publisherNameHelperText,
   'publisherShortname-helperText': publisherShortnameHelperText,
   'publisherUrl-helperText': publisherUrlHelperText,

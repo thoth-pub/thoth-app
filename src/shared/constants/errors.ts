@@ -19,4 +19,5 @@ export const ERRORS = {
   ACCESSIBILITY_PRIMARY_STANDARD_REQUIRED: 'errors.accessibilityPrimaryStandardRequired',
   XML_PARSING_ERROR: 'errors.xmlParsingError',
   CSV_PARSING_ERROR: 'errors.csvParsingError',
+  METRICS_DASHBOARD_URL_NOT_VALID: 'errors.metricsDashboardUrlNotValid',
 } as const;
