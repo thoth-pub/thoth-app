@@ -5,6 +5,7 @@ import { Activity } from 'react';
 
 import {
   EditContact,
+  EditMetricsDashboardUrl,
   EditName,
   EditReport,
   EditShortname,
@@ -38,6 +39,7 @@ const Profile = () => {
         <EditUrl isDisabled={isSettingsDisabled} />
         <Activity mode={isSettingsDisabled ? 'hidden' : 'visible'}>
           <EditZitadelId isDisabled={isSettingsDisabled} />
+          <EditMetricsDashboardUrl />
         </Activity>
       </ContentSection>
       <ContentSection>

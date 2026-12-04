@@ -103,6 +103,10 @@
     "label": "ID da editora no Zitadel",
     "helperText": "$md:publisherZitadelId-helperText"
   },
+  "publisherMetricsDashboardUrl": {
+    "label": "URL do painel de métricas",
+    "helperText": "$md:publisherMetricsDashboardUrl-helperText"
+  },
   "workType": {
     "label": "Tipo de obra",
     "helperText": "$md:workType-helperText"

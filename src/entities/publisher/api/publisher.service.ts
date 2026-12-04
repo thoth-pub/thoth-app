@@ -13,6 +13,7 @@ import {
   CREATE_PUBLISHER,
   DELETE_CONTACT,
   REPLACE_PUBLISHER_SERVICE_CONFIGURATION,
+  SET_PUBLISHER_METRICS_DASHBOARD_URL,
   UPDATE_CONTACT,
 } from '../model/publisher.mutations';
 import {
@@ -145,6 +146,19 @@ export class PublisherService extends BaseService<PublisherEntity, PublisherDto,
     const { publisher } = await this.graphqlService.query(GET_PUBLISHER_METRICS_DASHBOARD_URL, { publisherId });
 
     return publisher.metricsDashboardUrl ?? null;
+  }
+
+  // thoth-app#355: sets the publisher's metrics dashboard URL, or clears it when given null, and returns
+  // the URL the API then holds (null when there is none). The value goes to the API exactly as given and
+  // the variable is always sent, so a clear is an explicit null. Who may do this is the API's decision,
+  // made on every call: a caller who is not a superuser gets the API's error, as any other failure.
+  async setPublisherMetricsDashboardUrl(publisherId: PublisherId, metricsDashboardUrl: string | null) {
+    const { setPublisherMetricsDashboardUrl } = await this.graphqlService.mutation(
+      SET_PUBLISHER_METRICS_DASHBOARD_URL,
+      { publisherId, metricsDashboardUrl },
+    );
+
+    return setPublisherMetricsDashboardUrl.metricsDashboardUrl ?? null;
   }
 
   // APP-01A: read-only. Reads the protected desired service configuration for a

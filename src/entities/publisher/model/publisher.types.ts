@@ -6,6 +6,7 @@ import type { ContactType } from '@/src/shared/types';
 import {
   newPublisherValidationSchema,
   publisherContactValidationSchema,
+  publisherMetricsDashboardUrlValidationSchema,
   publisherNameValidationSchema,
   publisherReportValidationSchema,
   publisherShortnameValidationSchema,
@@ -60,5 +61,7 @@ export type PublisherReportForm = z.infer<typeof publisherReportValidationSchema
 export type PublisherStatementForm = z.infer<typeof publisherStatementValidationSchema>;
 
 export type PublisherZitadelIdForm = z.infer<typeof publisherZitadelIdValidationSchema>;
+
+export type PublisherMetricsDashboardUrlForm = z.infer<typeof publisherMetricsDashboardUrlValidationSchema>;
 
 export type NewPublisherForm = z.infer<typeof newPublisherValidationSchema>;

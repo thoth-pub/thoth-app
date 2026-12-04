@@ -103,6 +103,10 @@
     "label": "Zitadel Organisation ID",
     "helperText": "$md:publisherZitadelId-helperText"
   },
+  "publisherMetricsDashboardUrl": {
+    "label": "Metrics Dashboard URL",
+    "helperText": "$md:publisherMetricsDashboardUrl-helperText"
+  },
   "workType": {
     "label": "Work Type",
     "helperText": "$md:workType-helperText"
