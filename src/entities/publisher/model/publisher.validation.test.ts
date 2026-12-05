@@ -58,9 +58,9 @@ describe('isMetricsDashboardUrl', () => {
     });
 
     it.each([
-      ['a no-break space', 'https://metrics.example.org/a b'],
-      ['an ideographic space', 'https://metrics.example.org/a　b'],
-      ['a line separator', 'https://metrics.example.org/a b'],
+      ['a no-break space', 'https://metrics.example.org/a\u00a0b'],
+      ['an ideographic space', 'https://metrics.example.org/a\u3000b'],
+      ['a line separator', 'https://metrics.example.org/a\u2028b'],
       ['a C1 control character', 'https://metrics.example.org/a\u0085b'],
     ])('rejects %s, which the API counts as whitespace or a control character', (_case, address) => {
       expect(isMetricsDashboardUrl(address)).toBe(false);

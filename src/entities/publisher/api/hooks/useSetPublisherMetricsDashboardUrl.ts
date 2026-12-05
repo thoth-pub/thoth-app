@@ -24,10 +24,15 @@ export type SetPublisherMetricsDashboardUrlInput = {
 // publisher while a save is in flight cannot put one publisher's address under another's key. That
 // entry is the same one the Metrics page reads.
 //
-// On success the API's answer, not the submitted value, replaces the entry. On failure nothing is
-// written: the error is shown, and the entry is read again, because a request that failed in transit
-// may still have been applied by the API. There is no retry: every failure needs a deliberate new
-// attempt. The promise rejects on failure, which is what keeps the form open.
+// On success the API's answer, not the submitted value, replaces the entry. A read of that entry
+// that is still in flight is cancelled first: it may have left before the save was applied, and its
+// older answer would otherwise land on top of the API's.
+//
+// On failure nothing is written: the error is shown, and the entry is read again, because a request
+// that failed in transit may still have been applied by the API. That re-read is started and not
+// waited for, so the form can be used again at once, however long the read takes. There is no retry:
+// every failure needs a deliberate new attempt. The promise rejects on failure, which is what keeps
+// the form open.
 const useSetPublisherMetricsDashboardUrl = () => {
   const { publisherService } = useServices();
   const { sendErrorNotification } = useNotifications();
@@ -37,13 +42,17 @@ const useSetPublisherMetricsDashboardUrl = () => {
     retry: false,
     mutationFn: ({ publisherId, metricsDashboardUrl }: SetPublisherMetricsDashboardUrlInput) =>
       publisherService.setPublisherMetricsDashboardUrl(publisherId, metricsDashboardUrl),
-    onSuccess: (storedUrl, { publisherId }) => {
-      queryClient.setQueryData([PUBLISHER_METRICS_DASHBOARD_URL_QUERY_KEY, publisherId], storedUrl);
+    onSuccess: async (storedUrl, { publisherId }) => {
+      const queryKey = [PUBLISHER_METRICS_DASHBOARD_URL_QUERY_KEY, publisherId];
+
+      // The cancellation is awaited: the answer is written only once the read is out of the way.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, storedUrl);
     },
-    onError: async (error: Error, { publisherId }) => {
+    onError: (error: Error, { publisherId }) => {
       sendErrorNotification(error?.message ?? PUBLISHER_UPDATE_FAILED);
 
-      await queryClient.invalidateQueries({ queryKey: [PUBLISHER_METRICS_DASHBOARD_URL_QUERY_KEY, publisherId] });
+      void queryClient.invalidateQueries({ queryKey: [PUBLISHER_METRICS_DASHBOARD_URL_QUERY_KEY, publisherId] });
     },
   });
 

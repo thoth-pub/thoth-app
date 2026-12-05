@@ -2,7 +2,7 @@
 
 Esta secção gere o **URL do painel de métricas** desta editora. Apenas a equipa Thoth vê esta definição, e apenas a equipa Thoth pode alterá-la.
 
-*N.B. A página de Métricas da aplicação liga a este endereço. A ligação só é mostrada às editoras cujo plano inclui o painel de métricas. Indicar um endereço não acrescenta o painel a um plano.*
+*N.B. A página de Métricas da aplicação liga a este endereço. A ligação só é mostrada às editoras cujo pacote inclui o painel de métricas. Indicar um endereço não acrescenta o painel a um pacote.*
 
 O modo de edição permite editar o seguinte campo:
 

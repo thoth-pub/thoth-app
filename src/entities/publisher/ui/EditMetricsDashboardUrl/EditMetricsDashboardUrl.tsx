@@ -25,6 +25,9 @@ const { PUBLISHER_METRICS_DASHBOARD_URL: PUBLISHER_METRICS_DASHBOARD_URL_HELPER_
 // that could not be read. An empty field clears the address: the API then gets null, never an empty
 // string, which it would refuse. A save is awaited, so a failed one rejects and the form stays open
 // with what was typed; the hook shows the error and reads the stored address again.
+//
+// The row is keyed by the publisher, so a form opened for one publisher is never carried over to
+// another: a change of active publisher mounts a fresh row, closed, with that publisher's address.
 const EditMetricsDashboardUrl = () => {
   const { user } = useUser();
   const { activePublisher } = usePublisherStateMachine();
@@ -42,6 +45,7 @@ const EditMetricsDashboardUrl = () => {
 
   return (
     <EditableContent
+      key={publisherId}
       formId={IDs.PUBLISHER_METRICS_DASHBOARD_URL}
       defaultValues={{ [PUBLISHER_METRICS_DASHBOARD_URL.name]: metricsDashboardUrl ?? '' }}
       onSubmit={handleSubmit}

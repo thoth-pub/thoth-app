@@ -2,7 +2,7 @@
 
 Esta sección gestiona la **URL del panel de métricas** de esta editorial. Solo el equipo de Thoth ve este ajuste, y solo el equipo de Thoth puede modificarlo.
 
-*N.B. La página de Métricas de la aplicación enlaza a esta dirección. El enlace solo se muestra a las editoriales cuyo plan incluye el panel de métricas. Indicar una dirección no añade el panel a un plan.*
+*N.B. La página de Métricas de la aplicación enlaza a esta dirección. El enlace solo se muestra a las editoriales cuyo paquete incluye el panel de métricas. Indicar una dirección no añade el panel a un paquete.*
 
 El modo de edición permite modificar el siguiente campo:
 

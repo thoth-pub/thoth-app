@@ -6,10 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const useQueryMock = vi.fn();
 const useMutationMock = vi.fn();
 const setQueryDataMock = vi.fn();
+const cancelQueriesMock = vi.fn();
 const invalidateQueriesMock = vi.fn();
 const sendErrorNotificationMock = vi.fn();
 const useQueryClientMock = vi.fn(() => ({
   setQueryData: setQueryDataMock,
+  cancelQueries: cancelQueriesMock,
   invalidateQueries: invalidateQueriesMock,
 }));
 
@@ -62,6 +64,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   useQueryMock.mockReturnValue({ data: undefined, isLoading: false, error: null });
   useMutationMock.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+  cancelQueriesMock.mockResolvedValue(undefined);
   invalidateQueriesMock.mockResolvedValue(undefined);
 });
 
@@ -183,13 +186,13 @@ describe('useSetPublisherMetricsDashboardUrl', () => {
     expect(lastMutationOptions().retry).toBe(false);
   });
 
-  it("replaces the publisher's cached address with the API's answer, under the key the read uses", () => {
+  it("replaces the publisher's cached address with the API's answer, under the key the read uses", async () => {
     usePublisherMetricsDashboardUrl('pub-A');
     const readKey = lastQueryOptions().queryKey;
     useSetPublisherMetricsDashboardUrl();
 
     // The answer differs from what was submitted, to show that the answer is what is cached.
-    lastMutationOptions().onSuccess('https://stored.example.org/', {
+    await lastMutationOptions().onSuccess('https://stored.example.org/', {
       publisherId: 'pub-A',
       metricsDashboardUrl: ADDRESS,
     });
@@ -200,29 +203,57 @@ describe('useSetPublisherMetricsDashboardUrl', () => {
     expect(sendErrorNotificationMock).not.toHaveBeenCalled();
   });
 
-  it('caches a cleared address as null, which the read reports as known and empty', () => {
+  it("takes a read of that address that is still in flight out of the way before it writes the API's answer", async () => {
+    // Such a read may have left before the save was applied. Its older answer must not land on top
+    // of the API's, so it is cancelled, and the answer is written only once that is done.
+    let finishCancelling: () => void = () => {};
+    cancelQueriesMock.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishCancelling = resolve;
+      }),
+    );
+    usePublisherMetricsDashboardUrl('pub-A');
+    const readKey = lastQueryOptions().queryKey;
     useSetPublisherMetricsDashboardUrl();
 
-    lastMutationOptions().onSuccess(null, { publisherId: 'pub-A', metricsDashboardUrl: null });
+    const written = lastMutationOptions().onSuccess(ADDRESS, { publisherId: 'pub-A', metricsDashboardUrl: ADDRESS });
+
+    expect(cancelQueriesMock).toHaveBeenCalledTimes(1);
+    expect(cancelQueriesMock).toHaveBeenCalledWith({ queryKey: readKey });
+    expect(setQueryDataMock).not.toHaveBeenCalled();
+
+    finishCancelling();
+    await written;
+
+    expect(setQueryDataMock).toHaveBeenCalledTimes(1);
+    expect(setQueryDataMock).toHaveBeenCalledWith(readKey, ADDRESS);
+  });
+
+  it('caches a cleared address as null, which the read reports as known and empty', async () => {
+    useSetPublisherMetricsDashboardUrl();
+
+    await lastMutationOptions().onSuccess(null, { publisherId: 'pub-A', metricsDashboardUrl: null });
 
     expect(setQueryDataMock).toHaveBeenCalledWith(['publisherMetricsDashboardUrl', 'pub-A'], null);
   });
 
-  it('writes the cache of the publisher in the request, whichever publisher is active when it settles', () => {
+  it('writes the cache of the publisher in the request, whichever publisher is active when it settles', async () => {
     // The hook takes no publisher of its own: the only publisher its lifecycle can see is the one in
     // the request, so a change of active publisher while a save is in flight cannot redirect the write.
     useSetPublisherMetricsDashboardUrl();
 
-    lastMutationOptions().onSuccess(ADDRESS, { publisherId: 'pub-B', metricsDashboardUrl: ADDRESS });
+    await lastMutationOptions().onSuccess(ADDRESS, { publisherId: 'pub-B', metricsDashboardUrl: ADDRESS });
 
+    expect(cancelQueriesMock).toHaveBeenCalledWith({ queryKey: ['publisherMetricsDashboardUrl', 'pub-B'] });
+    expect(cancelQueriesMock).not.toHaveBeenCalledWith({ queryKey: ['publisherMetricsDashboardUrl', 'pub-A'] });
     expect(setQueryDataMock).toHaveBeenCalledWith(['publisherMetricsDashboardUrl', 'pub-B'], ADDRESS);
     expect(setQueryDataMock).not.toHaveBeenCalledWith(['publisherMetricsDashboardUrl', 'pub-A'], ADDRESS);
   });
 
-  it("shows the error's own message when a save fails", async () => {
+  it("shows the error's own message when a save fails", () => {
     useSetPublisherMetricsDashboardUrl();
 
-    await lastMutationOptions().onError(new Error('Invalid credentials.'), {
+    lastMutationOptions().onError(new Error('Invalid credentials.'), {
       publisherId: 'pub-A',
       metricsDashboardUrl: ADDRESS,
     });
@@ -231,17 +262,33 @@ describe('useSetPublisherMetricsDashboardUrl', () => {
     expect(sendErrorNotificationMock).toHaveBeenCalledWith('Invalid credentials.');
   });
 
-  it('writes nothing to the cache when a save fails, and reads that publisher’s address again', async () => {
+  it('writes nothing to the cache when a save fails, and reads that publisher’s address again', () => {
     // A request that failed in transit may still have been applied, so nothing is assumed either way.
     useSetPublisherMetricsDashboardUrl();
 
-    await lastMutationOptions().onError(new Error('Network error'), {
+    lastMutationOptions().onError(new Error('Network error'), {
       publisherId: 'pub-B',
       metricsDashboardUrl: ADDRESS,
     });
 
     expect(setQueryDataMock).not.toHaveBeenCalled();
+    expect(cancelQueriesMock).not.toHaveBeenCalled();
     expect(invalidateQueriesMock).toHaveBeenCalledTimes(1);
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ['publisherMetricsDashboardUrl', 'pub-B'] });
+  });
+
+  it('starts that re-read and does not wait for it, so the form is not held busy by a slow read', () => {
+    // The mutation waits for whatever its error handler returns before it rejects, and the form stays
+    // busy until it does. A read that never answers stands for a slow one.
+    invalidateQueriesMock.mockReturnValue(new Promise<void>(() => {}));
+    useSetPublisherMetricsDashboardUrl();
+
+    const waitedFor = lastMutationOptions().onError(new Error('Network error'), {
+      publisherId: 'pub-A',
+      metricsDashboardUrl: ADDRESS,
+    });
+
+    expect(invalidateQueriesMock).toHaveBeenCalledTimes(1);
+    expect(waitedFor).toBeUndefined();
   });
 });

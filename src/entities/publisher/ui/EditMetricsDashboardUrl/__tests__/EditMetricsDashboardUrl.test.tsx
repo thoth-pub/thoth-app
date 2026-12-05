@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { appConfig } from '@/src/shared/config';
-import { FORM_FIELDS, IDs } from '@/src/shared/constants';
+import { FORM_FIELDS, HELPER_TEXT, IDs } from '@/src/shared/constants';
 import { useServices } from '@/src/shared/context';
 import { FormStateMachineContext } from '@/src/shared/store/forms/forms.provider';
 import { theme } from '@/src/shared/theme';
@@ -48,8 +48,8 @@ vi.mock('../../../store/hooks/usePublisherStateMachine', () => ({
   default: vi.fn(() => ({ activePublisher: mocks.activePublisher })),
 }));
 
-// The real component, with a note of the props it was given, so that a failed save can be checked at
-// the `onSubmit` it is handed (see that test).
+// The real component, with a note of the props it was given, so that the `onSubmit` the row hands
+// over can also be called directly (see the tests of a failed save).
 vi.mock('@/src/shared/ui/layout/EditableContent/EditableContent', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/src/shared/ui/layout/EditableContent/EditableContent')>();
 
@@ -67,7 +67,9 @@ import EditMetricsDashboardUrl from '../EditMetricsDashboardUrl';
 const FIELD = FORM_FIELDS.PUBLISHER_METRICS_DASHBOARD_URL.name;
 const LABEL = `t(${FORM_FIELDS.PUBLISHER_METRICS_DASHBOARD_URL.label})`;
 const MESSAGE = 't(errors.metricsDashboardUrlNotValid)';
+const HELP_TEXT = `t(${HELPER_TEXT.PUBLISHER_METRICS_DASHBOARD_URL})`;
 const STORED = 'https://old.example.org:8443/press';
+const CHANGED = 'https://old.example.org:8443/press/2026';
 const QUERY_KEY = (publisherId: string) => ['publisherMetricsDashboardUrl', publisherId];
 
 // The app's own query defaults, and no retry, so that a failed read settles at once.
@@ -96,6 +98,7 @@ const setActivePublisher = (publisher: Publisher | null) => {
 const addButton = () => screen.findByRole('button', { name: /t\(actions\.add\)/ });
 const queryAddButton = () => screen.queryByRole('button', { name: /t\(actions\.add\)/ });
 const saveButton = () => screen.getByRole('button', { name: 'submit form' });
+const closeButton = () => screen.getByRole('button', { name: 'Close' });
 const field = () => screen.getByRole('textbox');
 
 const editButton = (container: HTMLElement) => {
@@ -110,6 +113,19 @@ const lastOnSubmit = () => (mocks.editableContentRendered.mock.calls.at(-1)?.[0]
 
 // Lets anything that was started settle: a read that should not have been started would show up.
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+// A read that answers only when the test says so, for the cases where a read and a save cross.
+const heldRead = () => {
+  let answer: (address: string | null) => void = () => {};
+  const read = new Promise<string | null>((resolve) => {
+    answer = resolve;
+  });
+
+  return { read, answer: (address: string | null) => act(async () => answer(address)) };
+};
+
+const readsInFlight = (queryClient: QueryClient, publisherId: string) =>
+  queryClient.isFetching({ queryKey: QUERY_KEY(publisherId) });
 
 describe('EditMetricsDashboardUrl', () => {
   beforeEach(() => {
@@ -238,6 +254,51 @@ describe('EditMetricsDashboardUrl', () => {
       expect(screen.queryByText('https://a.example.org/')).not.toBeInTheDocument();
       expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenLastCalledWith('pub-B');
     });
+
+    it('does not carry an open form, or what was typed in it, over to another publisher', async () => {
+      const user = userEvent.setup();
+      const queryClient = createQueryClient();
+      // Press B's address is in the cache already, so the row is there for Press B at once and
+      // nothing but its key tells it that the publisher has changed.
+      queryClient.setQueryData(QUERY_KEY('pub-B'), 'https://b.example.org/');
+      const { container, rerenderRow } = renderRow(queryClient);
+
+      await user.click(await addButton());
+      await user.type(field(), 'typed-for-a.example.org');
+
+      setActivePublisher({ id: 'pub-B', name: 'Press B' });
+      rerenderRow();
+
+      expect(await screen.findByText('https://b.example.org/')).toBeVisible();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+      await user.click(editButton(container));
+
+      expect(field()).toHaveValue('b.example.org/');
+      expect(saveButton()).toBeDisabled();
+      expect(mocks.setPublisherMetricsDashboardUrl).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the form', () => {
+    it('ties the label to the field', async () => {
+      const user = userEvent.setup();
+      renderRow();
+
+      await user.click(await addButton());
+
+      expect(screen.getByLabelText(LABEL)).toBe(field());
+    });
+
+    it('offers the help text of this field', async () => {
+      const user = userEvent.setup();
+      renderRow();
+
+      await user.click(await addButton());
+      await user.click(screen.getByRole('button', { name: 'Show info' }));
+
+      expect(await screen.findByText(HELP_TEXT)).toBeVisible();
+    });
   });
 
   describe('saving through the form', () => {
@@ -289,6 +350,40 @@ describe('EditMetricsDashboardUrl', () => {
       expect(screen.queryByText('https://typed.example.org')).not.toBeInTheDocument();
       expect(queryClient.getQueryData(QUERY_KEY('pub-A'))).toBe('https://stored.example.org/');
       expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the API's answer when an older read of the address answers after the save", async () => {
+      const user = userEvent.setup();
+      const olderRead = heldRead();
+      mocks.getPublisherMetricsDashboardUrl.mockResolvedValueOnce(STORED).mockReturnValueOnce(olderRead.read);
+      mocks.setPublisherMetricsDashboardUrl.mockResolvedValue(CHANGED);
+      const { container, queryClient } = renderRow();
+
+      await screen.findByText(STORED);
+      await user.click(editButton(container));
+      await user.type(field(), '/2026');
+
+      // A read of the same entry leaves before the save and is still unanswered when the save's
+      // answer arrives, as a refetch on window focus can be when the API is slow.
+      act(() => {
+        void queryClient.refetchQueries({ queryKey: QUERY_KEY('pub-A') });
+      });
+
+      expect(readsInFlight(queryClient, 'pub-A')).toBe(1);
+
+      await user.click(saveButton());
+
+      expect(await screen.findByText(CHANGED)).toBeVisible();
+
+      // The older read now answers with what the API held before the save.
+      await olderRead.answer(STORED);
+      await settle();
+
+      expect(queryClient.getQueryData(QUERY_KEY('pub-A'))).toBe(CHANGED);
+      expect(screen.getByText(CHANGED)).toBeVisible();
+      expect(screen.queryByText(STORED)).not.toBeInTheDocument();
+      expect(readsInFlight(queryClient, 'pub-A')).toBe(0);
+      expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(2);
     });
 
     it('changes a stored address: the field holds it without the https:// in front, which the save puts back', async () => {
@@ -424,7 +519,7 @@ describe('EditMetricsDashboardUrl', () => {
       await screen.findByText(STORED);
       await user.click(editButton(container));
       await user.type(field(), '/draft');
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.click(closeButton());
 
       expect(await screen.findByText(STORED)).toBeVisible();
       expect(mocks.setPublisherMetricsDashboardUrl).not.toHaveBeenCalled();
@@ -432,76 +527,169 @@ describe('EditMetricsDashboardUrl', () => {
   });
 
   describe('a save that fails', () => {
-    // EditableContent keeps its form open, with what was typed, when the `onSubmit` it was given
-    // rejects: that is its own tested contract (EditableContent.test.tsx,
-    // "EditableContent_doesNotCloseOrPreviewSubmittedValues_whenOnSubmitRejects"). The form library
-    // rethrows that rejection from its own submit handler, where nothing catches it, so what this row
-    // adds is checked at the `onSubmit` it hands over: that it rejects with the save's error.
-    const submitThroughRowHandler = async (address: string) => {
-      let outcome: unknown = 'resolved';
+    // The form library rethrows a rejected submit from its own submit handler, where nothing catches
+    // it, so a failed save leaves one unhandled rejection behind. That is a limit of the shared form,
+    // the same for the app's other awaited saves. While a test presses Save on a failing save, the
+    // rejections are collected here, as EditIsbn.test.tsx does, so that this one does not count
+    // against the test run. Any other rejection that was left unhandled fails the test.
+    const pressingSaveOnFailingSave = async (failure: Error, steps: () => Promise<void>) => {
+      const rejections: unknown[] = [];
+      const onUnhandledRejection = (reason: unknown) => rejections.push(reason);
 
-      await act(async () => {
-        try {
-          await lastOnSubmit()({ [FIELD]: address });
-        } catch (error) {
-          outcome = error;
-        }
-      });
+      process.on('unhandledRejection', onUnhandledRejection);
 
-      return outcome;
+      try {
+        await steps();
+        // One more turn of the event loop, so that a rejection of the last step is collected too.
+        await settle();
+      } finally {
+        process.off('unhandledRejection', onUnhandledRejection);
+      }
+
+      expect(rejections.filter((reason) => reason !== failure)).toEqual([]);
     };
 
-    it('rejects with the error of the save, so the form stays open', async () => {
+    it('keeps the form open with what was typed, shows the error once, and lets Save be pressed again', async () => {
+      const user = userEvent.setup();
+      const failure = new Error('Invalid credentials.');
+      mocks.getPublisherMetricsDashboardUrl.mockResolvedValue(STORED);
+      mocks.setPublisherMetricsDashboardUrl.mockRejectedValueOnce(failure).mockResolvedValue(CHANGED);
+      const { container, queryClient } = renderRow();
+      await screen.findByText(STORED);
+
+      await pressingSaveOnFailingSave(failure, async () => {
+        await user.click(editButton(container));
+        await user.type(field(), '/2026');
+        await user.click(saveButton());
+
+        await waitFor(() => expect(mocks.sendErrorNotification).toHaveBeenCalledTimes(1));
+        expect(mocks.sendErrorNotification).toHaveBeenCalledWith('Invalid credentials.');
+        expect(mocks.setPublisherMetricsDashboardUrl).toHaveBeenCalledWith('pub-A', CHANGED);
+
+        // The form is still there, with what was typed, and nothing of it has reached the cache.
+        expect(field()).toHaveValue('old.example.org:8443/press/2026');
+        expect(queryClient.getQueryData(QUERY_KEY('pub-A'))).toBe(STORED);
+        await waitFor(() => expect(saveButton()).toBeEnabled());
+
+        // A second attempt is a deliberate one, and it goes through.
+        await user.click(saveButton());
+
+        expect(await screen.findByText(CHANGED)).toBeVisible();
+      });
+
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(mocks.setPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(2);
+      expect(mocks.sendErrorNotification).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets Save be pressed again at once, while the stored address is still being read again', async () => {
+      const user = userEvent.setup();
+      const failure = new Error('Network error');
+      const reread = heldRead();
+      mocks.getPublisherMetricsDashboardUrl.mockResolvedValueOnce(STORED).mockReturnValueOnce(reread.read);
+      mocks.setPublisherMetricsDashboardUrl.mockRejectedValueOnce(failure).mockResolvedValue(CHANGED);
+      const { container, queryClient } = renderRow();
+      await screen.findByText(STORED);
+
+      await pressingSaveOnFailingSave(failure, async () => {
+        await user.click(editButton(container));
+        await user.type(field(), '/2026');
+        await user.click(saveButton());
+
+        await waitFor(() => expect(mocks.sendErrorNotification).toHaveBeenCalledTimes(1));
+
+        // The re-read has left and has not answered. Save does not wait for it.
+        expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(saveButton()).toBeEnabled());
+        expect(readsInFlight(queryClient, 'pub-A')).toBe(1);
+
+        // The second attempt succeeds while that read is still out. When the read then answers with
+        // what the API held before, the saved address stays.
+        await user.click(saveButton());
+
+        expect(await screen.findByText(CHANGED)).toBeVisible();
+
+        await reread.answer(STORED);
+      });
+
+      expect(queryClient.getQueryData(QUERY_KEY('pub-A'))).toBe(CHANGED);
+      expect(screen.getByText(CHANGED)).toBeVisible();
+      expect(screen.queryByText(STORED)).not.toBeInTheDocument();
+      expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not show or cache the address that was not saved, and reads the stored one again', async () => {
+      const user = userEvent.setup();
+      const failure = new Error('Network error');
+      mocks.getPublisherMetricsDashboardUrl.mockResolvedValue(STORED);
+      mocks.setPublisherMetricsDashboardUrl.mockRejectedValue(failure);
+      const { container, queryClient } = renderRow();
+      await screen.findByText(STORED);
+
+      expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(1);
+
+      await pressingSaveOnFailingSave(failure, async () => {
+        await user.click(editButton(container));
+        await user.type(field(), '/2026');
+        await user.click(saveButton());
+
+        await waitFor(() => expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(readsInFlight(queryClient, 'pub-A')).toBe(0));
+        await user.click(closeButton());
+      });
+
+      expect(await screen.findByText(STORED)).toBeVisible();
+      expect(screen.queryByText(CHANGED)).not.toBeInTheDocument();
+      expect(queryClient.getQueryData(QUERY_KEY('pub-A'))).toBe(STORED);
+      expect(mocks.setPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows what the API holds when a save that failed in transit was applied all the same', async () => {
+      const user = userEvent.setup();
+      const failure = new Error('Network error');
+      mocks.getPublisherMetricsDashboardUrl.mockResolvedValueOnce(STORED).mockResolvedValue(CHANGED);
+      mocks.setPublisherMetricsDashboardUrl.mockRejectedValue(failure);
+      const { container, queryClient } = renderRow();
+      await screen.findByText(STORED);
+
+      await pressingSaveOnFailingSave(failure, async () => {
+        await user.click(editButton(container));
+        await user.type(field(), '/2026');
+        await user.click(saveButton());
+
+        await waitFor(() => expect(queryClient.getQueryData(QUERY_KEY('pub-A'))).toBe(CHANGED));
+
+        // The form stays as it was left. Closing it shows the address the API holds.
+        expect(field()).toHaveValue('old.example.org:8443/press/2026');
+        await user.click(closeButton());
+      });
+
+      expect(await screen.findByText(CHANGED)).toBeVisible();
+      expect(screen.queryByText(STORED)).not.toBeInTheDocument();
+    });
+
+    it('rejects from the submit handler it gives the form, with the error of the save', async () => {
+      // This is what keeps the shared form open: it closes only when the handler it was given resolves.
       const failure = new Error('Invalid credentials.');
       mocks.getPublisherMetricsDashboardUrl.mockResolvedValue(STORED);
       mocks.setPublisherMetricsDashboardUrl.mockRejectedValue(failure);
       renderRow();
       await screen.findByText(STORED);
 
-      const outcome = await submitThroughRowHandler('https://new.example.org/');
+      let outcome: unknown = 'resolved';
+
+      await act(async () => {
+        try {
+          await lastOnSubmit()({ [FIELD]: 'https://new.example.org/' });
+        } catch (error) {
+          outcome = error;
+        }
+      });
+      await settle();
 
       expect(outcome).toBe(failure);
       expect(mocks.setPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(1);
       expect(mocks.setPublisherMetricsDashboardUrl).toHaveBeenCalledWith('pub-A', 'https://new.example.org/');
-    });
-
-    it("shows the error's own message, once", async () => {
-      mocks.getPublisherMetricsDashboardUrl.mockResolvedValue(STORED);
-      mocks.setPublisherMetricsDashboardUrl.mockRejectedValue(new Error('Invalid credentials.'));
-      renderRow();
-      await screen.findByText(STORED);
-
-      await submitThroughRowHandler('https://new.example.org/');
-
-      expect(mocks.sendErrorNotification).toHaveBeenCalledTimes(1);
-      expect(mocks.sendErrorNotification).toHaveBeenCalledWith('Invalid credentials.');
-    });
-
-    it('does not show or cache the address that was not saved, and reads the stored one again', async () => {
-      mocks.getPublisherMetricsDashboardUrl.mockResolvedValue(STORED);
-      mocks.setPublisherMetricsDashboardUrl.mockRejectedValue(new Error('Network error'));
-      const { queryClient } = renderRow();
-      await screen.findByText(STORED);
-
-      expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(1);
-
-      await submitThroughRowHandler('https://new.example.org/');
-
-      expect(mocks.getPublisherMetricsDashboardUrl).toHaveBeenCalledTimes(2);
-      expect(queryClient.getQueryData(QUERY_KEY('pub-A'))).toBe(STORED);
-      expect(screen.getByText(STORED)).toBeVisible();
-      expect(screen.queryByText('https://new.example.org/')).not.toBeInTheDocument();
-    });
-
-    it('shows what the API holds when a save that failed in transit was applied all the same', async () => {
-      mocks.getPublisherMetricsDashboardUrl.mockResolvedValueOnce(STORED).mockResolvedValue('https://new.example.org/');
-      mocks.setPublisherMetricsDashboardUrl.mockRejectedValue(new Error('Network error'));
-      renderRow();
-      await screen.findByText(STORED);
-
-      await submitThroughRowHandler('https://new.example.org/');
-
-      expect(await screen.findByText('https://new.example.org/')).toBeVisible();
     });
   });
 
@@ -547,7 +735,7 @@ describe('EditMetricsDashboardUrl', () => {
 
       await user.click(await addButton());
       await user.type(field(), 'secret-host.example.org');
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.click(closeButton());
       await addButton();
 
       expect(mocks.trackEvent.mock.calls).toEqual([
