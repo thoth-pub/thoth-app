@@ -12,7 +12,9 @@ import {
 import { GraphqlService } from '@/src/shared/api/graphqlService';
 
 import { PublisherDtoMapper } from '../model/publisher.mapper';
+import { SET_PUBLISHER_METRICS_DASHBOARD_URL } from '../model/publisher.mutations';
 import {
+  GET_PUBLISHER_METRICS_DASHBOARD_URL,
   GET_PUBLISHER_SERVICE_CONFIGURATION_REPORT,
   GET_PUBLISHER_SERVICE_CONFIGURATION_REPORT_COUNT,
 } from '../model/publisher.schema';
@@ -580,6 +582,118 @@ describe('PublisherService', () => {
       (mockGraphqlService.mutation as ReturnType<typeof vi.fn>).mockRejectedValue(failure);
 
       await expect(service.replacePublisherServiceConfiguration(createInput())).rejects.toBe(failure);
+    });
+  });
+
+  // thoth-app#355
+  describe('getPublisherMetricsDashboardUrl', () => {
+    it('should read the address of the given publisher', async () => {
+      const publisherId = faker.string.uuid();
+
+      (mockGraphqlService.query as ReturnType<typeof vi.fn>).mockResolvedValue({
+        publisher: { publisherId, metricsDashboardUrl: 'https://metrics.example.org:8443/press' },
+      });
+
+      const result = await service.getPublisherMetricsDashboardUrl(publisherId);
+
+      expect(mockGraphqlService.query).toHaveBeenCalledTimes(1);
+      expect(mockGraphqlService.query).toHaveBeenCalledWith(GET_PUBLISHER_METRICS_DASHBOARD_URL, { publisherId });
+      expect(result).toBe('https://metrics.example.org:8443/press');
+    });
+
+    it.each([null, undefined])(
+      'should return null for a publisher whose address is %s',
+      async (metricsDashboardUrl) => {
+        (mockGraphqlService.query as ReturnType<typeof vi.fn>).mockResolvedValue({
+          publisher: { publisherId: faker.string.uuid(), metricsDashboardUrl },
+        });
+
+        expect(await service.getPublisherMetricsDashboardUrl(faker.string.uuid())).toBeNull();
+      },
+    );
+  });
+
+  // thoth-app#355
+  describe('setPublisherMetricsDashboardUrl', () => {
+    const address = 'https://metrics.example.org:8443/press?tab=1#top';
+
+    it('should use the mutation that only sets this field, with a nullable address variable', () => {
+      const document = print(SET_PUBLISHER_METRICS_DASHBOARD_URL);
+
+      expect(document).toContain(
+        'mutation SetPublisherMetricsDashboardUrl($publisherId: Uuid!, $metricsDashboardUrl: String)',
+      );
+      expect(document).toMatch(
+        /setPublisherMetricsDashboardUrl\(\s*publisherId: \$publisherId\s+metricsDashboardUrl: \$metricsDashboardUrl\s*\)/,
+      );
+      // The answer carries the stored address, which becomes the cached one.
+      expect(document).toMatch(/\{\s*publisherId\s+metricsDashboardUrl\s*\}/);
+      // Not the general publisher update, which can neither set nor clear this field.
+      expect(document).not.toContain('updatePublisher');
+    });
+
+    it('should send the publisher id and the address exactly as given', async () => {
+      const publisherId = faker.string.uuid();
+
+      (mockGraphqlService.mutation as ReturnType<typeof vi.fn>).mockResolvedValue({
+        setPublisherMetricsDashboardUrl: { publisherId, metricsDashboardUrl: address },
+      });
+
+      await service.setPublisherMetricsDashboardUrl(publisherId, address);
+
+      expect(mockGraphqlService.mutation).toHaveBeenCalledTimes(1);
+      expect(mockGraphqlService.mutation).toHaveBeenCalledWith(SET_PUBLISHER_METRICS_DASHBOARD_URL, {
+        publisherId,
+        metricsDashboardUrl: address,
+      });
+      expect(mockGraphqlService.query).not.toHaveBeenCalled();
+    });
+
+    it('should send a clear as an explicit null, never as a missing variable or an empty string', async () => {
+      const publisherId = faker.string.uuid();
+
+      (mockGraphqlService.mutation as ReturnType<typeof vi.fn>).mockResolvedValue({
+        setPublisherMetricsDashboardUrl: { publisherId, metricsDashboardUrl: null },
+      });
+
+      await service.setPublisherMetricsDashboardUrl(publisherId, null);
+
+      const variables = (mockGraphqlService.mutation as ReturnType<typeof vi.fn>).mock.calls[0][1];
+
+      expect(variables).toStrictEqual({ publisherId, metricsDashboardUrl: null });
+      expect(Object.keys(variables)).toContain('metricsDashboardUrl');
+    });
+
+    it('should return the address the API stored, not the one submitted', async () => {
+      (mockGraphqlService.mutation as ReturnType<typeof vi.fn>).mockResolvedValue({
+        setPublisherMetricsDashboardUrl: {
+          publisherId: faker.string.uuid(),
+          metricsDashboardUrl: 'https://stored.example.org/',
+        },
+      });
+
+      const result = await service.setPublisherMetricsDashboardUrl(faker.string.uuid(), address);
+
+      expect(result).toBe('https://stored.example.org/');
+    });
+
+    it.each([null, undefined])(
+      'should return null when the API answers with an address of %s',
+      async (metricsDashboardUrl) => {
+        (mockGraphqlService.mutation as ReturnType<typeof vi.fn>).mockResolvedValue({
+          setPublisherMetricsDashboardUrl: { publisherId: faker.string.uuid(), metricsDashboardUrl },
+        });
+
+        expect(await service.setPublisherMetricsDashboardUrl(faker.string.uuid(), null)).toBeNull();
+      },
+    );
+
+    it('should pass an API error on instead of reporting a save', async () => {
+      const failure = new Error('Invalid credentials.');
+
+      (mockGraphqlService.mutation as ReturnType<typeof vi.fn>).mockRejectedValue(failure);
+
+      await expect(service.setPublisherMetricsDashboardUrl(faker.string.uuid(), address)).rejects.toBe(failure);
     });
   });
 });

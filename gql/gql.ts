@@ -87,6 +87,7 @@ type Documents = {
     "\n  mutation UpdateContact($data: PatchContact!) {\n    updateContact(data: $data) {\n      contactId\n      contactType\n      email\n    }\n  }\n": typeof types.UpdateContactDocument,
     "\n  mutation DeleteContact($contactId: Uuid!) {\n    deleteContact(contactId: $contactId) {\n      contactId\n    }\n  }\n": typeof types.DeleteContactDocument,
     "\n  mutation CreatePublisher($data: NewPublisher!) {\n    createPublisher(data: $data) {\n      publisherId\n    }\n  }\n": typeof types.CreatePublisherDocument,
+    "\n  mutation SetPublisherMetricsDashboardUrl($publisherId: Uuid!, $metricsDashboardUrl: String) {\n    setPublisherMetricsDashboardUrl(publisherId: $publisherId, metricsDashboardUrl: $metricsDashboardUrl) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n": typeof types.SetPublisherMetricsDashboardUrlDocument,
     "\n  mutation ReplacePublisherServiceConfiguration($data: ReplacePublisherServiceConfigurationInput!) {\n    replacePublisherServiceConfiguration(data: $data) {\n      subscriptionPackage\n      effectiveCapabilities\n      enabledDistributionPlatforms {\n        platform\n      }\n      updatedAt\n    }\n  }\n": typeof types.ReplacePublisherServiceConfigurationDocument,
     "\n  query GetPublishers($publishers: [Uuid!]!, $offset: Int!, $limit: Int) {\n    publishers(publishers: $publishers, offset: $offset, limit: $limit) {\n      ...PublisherFragment\n    }\n  }\n": typeof types.GetPublishersDocument,
     "\n  query GetPublisher($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n    }\n  }\n": typeof types.GetPublisherDocument,
@@ -254,6 +255,7 @@ const documents: Documents = {
     "\n  mutation UpdateContact($data: PatchContact!) {\n    updateContact(data: $data) {\n      contactId\n      contactType\n      email\n    }\n  }\n": types.UpdateContactDocument,
     "\n  mutation DeleteContact($contactId: Uuid!) {\n    deleteContact(contactId: $contactId) {\n      contactId\n    }\n  }\n": types.DeleteContactDocument,
     "\n  mutation CreatePublisher($data: NewPublisher!) {\n    createPublisher(data: $data) {\n      publisherId\n    }\n  }\n": types.CreatePublisherDocument,
+    "\n  mutation SetPublisherMetricsDashboardUrl($publisherId: Uuid!, $metricsDashboardUrl: String) {\n    setPublisherMetricsDashboardUrl(publisherId: $publisherId, metricsDashboardUrl: $metricsDashboardUrl) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n": types.SetPublisherMetricsDashboardUrlDocument,
     "\n  mutation ReplacePublisherServiceConfiguration($data: ReplacePublisherServiceConfigurationInput!) {\n    replacePublisherServiceConfiguration(data: $data) {\n      subscriptionPackage\n      effectiveCapabilities\n      enabledDistributionPlatforms {\n        platform\n      }\n      updatedAt\n    }\n  }\n": types.ReplacePublisherServiceConfigurationDocument,
     "\n  query GetPublishers($publishers: [Uuid!]!, $offset: Int!, $limit: Int) {\n    publishers(publishers: $publishers, offset: $offset, limit: $limit) {\n      ...PublisherFragment\n    }\n  }\n": types.GetPublishersDocument,
     "\n  query GetPublisher($publisherId: Uuid!) {\n    publisher(publisherId: $publisherId) {\n      ...PublisherFragment\n    }\n  }\n": types.GetPublisherDocument,
@@ -654,6 +656,10 @@ export function graphql(source: "\n  mutation DeleteContact($contactId: Uuid!) {
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreatePublisher($data: NewPublisher!) {\n    createPublisher(data: $data) {\n      publisherId\n    }\n  }\n"): (typeof documents)["\n  mutation CreatePublisher($data: NewPublisher!) {\n    createPublisher(data: $data) {\n      publisherId\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetPublisherMetricsDashboardUrl($publisherId: Uuid!, $metricsDashboardUrl: String) {\n    setPublisherMetricsDashboardUrl(publisherId: $publisherId, metricsDashboardUrl: $metricsDashboardUrl) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n"): (typeof documents)["\n  mutation SetPublisherMetricsDashboardUrl($publisherId: Uuid!, $metricsDashboardUrl: String) {\n    setPublisherMetricsDashboardUrl(publisherId: $publisherId, metricsDashboardUrl: $metricsDashboardUrl) {\n      publisherId\n      metricsDashboardUrl\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

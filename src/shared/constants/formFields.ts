@@ -892,6 +892,11 @@ export const FORM_FIELDS = {
     name: 'publisherZitadelId',
     type: InputTypes.TEXT,
   },
+  PUBLISHER_METRICS_DASHBOARD_URL: {
+    label: 'publisherMetricsDashboardUrl.label',
+    name: 'publisherMetricsDashboardUrl',
+    type: InputTypes.URL,
+  },
   SET_TITLE: {
     label: 'setTitle.label',
     name: 'setTitle',

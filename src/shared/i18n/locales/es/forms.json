@@ -103,6 +103,10 @@
     "label": "ID de organización en Zitadel",
     "helperText": "$md:publisherZitadelId-helperText"
   },
+  "publisherMetricsDashboardUrl": {
+    "label": "URL del panel de métricas",
+    "helperText": "$md:publisherMetricsDashboardUrl-helperText"
+  },
   "workType": {
     "label": "Tipo de obra",
     "helperText": "$md:workType-helperText"
