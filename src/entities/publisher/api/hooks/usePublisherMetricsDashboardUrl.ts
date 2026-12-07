@@ -21,6 +21,9 @@ const usePublisherMetricsDashboardUrl = (publisherId: PublisherId) => {
 
   return {
     metricsDashboardUrl: data ?? null,
+    // Whether the address has been read at least once: true for a publisher with no address, and
+    // still true when a later re-read fails. False while the first read runs or after it failed.
+    isKnown: data !== undefined,
     isLoading,
     error,
   };

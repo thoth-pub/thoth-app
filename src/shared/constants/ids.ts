@@ -113,6 +113,7 @@ export const IDs = {
   PUBLISHER_SHORTNAME: 'publisher_shortname',
   PUBLISHER_URL: 'publisher_url',
   PUBLISHER_ZITADEL_ID: 'publisher_zitadel_id',
+  PUBLISHER_METRICS_DASHBOARD_URL: 'publisher_metrics_dashboard_url',
   PUBLISHER_CONTACT: 'publisher_contact',
   PUBLISHER_REPORT: 'publisher_report',
   PUBLISHER_STATEMENT: 'publisher_statement',
