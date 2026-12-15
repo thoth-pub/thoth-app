@@ -9,5 +9,6 @@
   "previewCountries": "Países",
   "previewPlatforms": "Plataformas",
   "dashboardBody": "Uso de sus libros y capítulos en todas las plataformas, actualizado por Thoth.",
-  "openDashboard": "Abrir su panel de métricas (se abre en una pestaña nueva)"
+  "openDashboard": "Abrir su panel de métricas",
+  "openDashboardNewTab": "se abre en una pestaña nueva"
 }

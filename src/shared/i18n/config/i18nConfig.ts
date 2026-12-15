@@ -16,6 +16,7 @@ import markdownDe from '../locales/de/markdown';
 import metricsDe from '../locales/de/metrics.json';
 import navigationDe from '../locales/de/navigation.json';
 import notificationsDe from '../locales/de/notifications.json';
+import packageDe from '../locales/de/package.json';
 import profileDe from '../locales/de/profile.json';
 import publishersDe from '../locales/de/publishers.json';
 import seriesDe from '../locales/de/series.json';
@@ -32,6 +33,7 @@ import markdownEn from '../locales/en/markdown';
 import metricsEn from '../locales/en/metrics.json';
 import navigationEn from '../locales/en/navigation.json';
 import notificationsEn from '../locales/en/notifications.json';
+import packageEn from '../locales/en/package.json';
 import profileEn from '../locales/en/profile.json';
 import publishersEn from '../locales/en/publishers.json';
 import seriesEn from '../locales/en/series.json';
@@ -48,6 +50,7 @@ import markdownEs from '../locales/es/markdown';
 import metricsEs from '../locales/es/metrics.json';
 import navigationEs from '../locales/es/navigation.json';
 import notificationsEs from '../locales/es/notifications.json';
+import packageEs from '../locales/es/package.json';
 import profileEs from '../locales/es/profile.json';
 import publishersEs from '../locales/es/publishers.json';
 import seriesEs from '../locales/es/series.json';
@@ -64,6 +67,7 @@ import markdownPt from '../locales/pt/markdown';
 import metricsPt from '../locales/pt/metrics.json';
 import navigationPt from '../locales/pt/navigation.json';
 import notificationsPt from '../locales/pt/notifications.json';
+import packagePt from '../locales/pt/package.json';
 import profilePt from '../locales/pt/profile.json';
 import publishersPt from '../locales/pt/publishers.json';
 import seriesPt from '../locales/pt/series.json';
@@ -92,6 +96,7 @@ i18n
         contributorAdmin: contributorAdminEn,
         warnings: warningsEn,
         notifications: notificationsEn,
+        package: packageEn,
       },
       [LOCALES.enum.pt]: {
         common: commonPt,
@@ -108,6 +113,7 @@ i18n
         contributorAdmin: contributorAdminPt,
         warnings: warningsPt,
         notifications: notificationsPt,
+        package: packagePt,
       },
       [LOCALES.enum.es]: {
         common: commonEs,
@@ -124,6 +130,7 @@ i18n
         contributorAdmin: contributorAdminEs,
         warnings: warningsEs,
         notifications: notificationsEs,
+        package: packageEs,
       },
       [LOCALES.enum.de]: {
         common: commonDe,
@@ -140,6 +147,7 @@ i18n
         contributorAdmin: contributorAdminDe,
         warnings: warningsDe,
         notifications: notificationsDe,
+        package: packageDe,
       },
     },
     // debug: true,

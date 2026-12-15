@@ -24,6 +24,7 @@ export * from './routes';
 export * from './series';
 export * from './subjects';
 export * from './textEditorTags';
+export * from './thothWebsite';
 export * from './time';
 export * from './work';
 export * from './workCopyVariants';
