@@ -169,7 +169,7 @@ describe('Metrics', () => {
 
     render(<Metrics />);
 
-    const link = screen.getByRole('link', { name: 'openDashboard' });
+    const link = screen.getByRole('link', { name: /^openDashboard/ });
     expect(link).toHaveAttribute('href', 'https://dash.example.org/press');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -182,7 +182,7 @@ describe('Metrics', () => {
 
     render(<Metrics />);
 
-    expect(screen.queryByRole('link', { name: 'openDashboard' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^openDashboard/ })).not.toBeInTheDocument();
     expect(screen.getByText('unavailable')).toBeInTheDocument();
   });
 
@@ -193,7 +193,7 @@ describe('Metrics', () => {
     render(<Metrics />);
 
     expect(urlMock).toHaveBeenCalledWith('');
-    expect(screen.queryByRole('link', { name: 'openDashboard' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^openDashboard/ })).not.toBeInTheDocument();
     expect(screen.getByText('upsellTitle')).toBeInTheDocument();
   });
 
