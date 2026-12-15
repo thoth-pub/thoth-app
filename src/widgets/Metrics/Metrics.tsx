@@ -1,5 +1,6 @@
 'use client';
 
+import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import { Button, Typography } from '@mui/material';
 
 import { PublisherCapability } from '@/gql/graphql';
@@ -66,8 +67,19 @@ const Metrics = () => {
             <Typography>
               <TranslatedContent content="dashboardBody" namespace={NAMESPACES.enum.metrics} />
             </Typography>
-            <Button variant="contained" href={dashboardUrl} target="_blank" rel="noopener noreferrer">
+            <Button
+              variant="contained"
+              href={dashboardUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              endIcon={<OpenInNewRoundedIcon aria-hidden />}
+            >
               <TranslatedContent content="openDashboard" namespace={NAMESPACES.enum.metrics} />
+              <span className="sr-only">
+                {' ('}
+                <TranslatedContent content="openDashboardNewTab" namespace={NAMESPACES.enum.metrics} />
+                {')'}
+              </span>
             </Button>
           </div>
         ) : hasMetrics || error || !serviceConfiguration ? (
