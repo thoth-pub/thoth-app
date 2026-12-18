@@ -1,6 +1,6 @@
 /* eslint-disable @eslint-react/hooks-extra/no-unnecessary-use-prefix -- mock factories must match the real hook export names */
 import { ThemeProvider } from '@mui/material';
-import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { theme } from '@/src/shared/theme';
@@ -65,6 +65,8 @@ const mocks = vi.hoisted(() => {
     deleteLocationMutation: vi.fn().mockResolvedValue({}),
     updatePublication: vi.fn().mockResolvedValue({}),
     uploadPublicationFile: vi.fn().mockResolvedValue('https://cdn.example.org/new.pdf'),
+    uploadAccessibilityReportFile: vi.fn().mockResolvedValue('https://cdn.example.org/report.pdf'),
+    deleteAccessibilityReportFile: vi.fn().mockResolvedValue(undefined),
     sendErrorNotification: vi.fn(),
     // The pending flags each mutation hook exposes, mirroring react-query's `isPending`.
     loading: {
@@ -76,6 +78,8 @@ const mocks = vi.hoisted(() => {
       updateLocation: false,
       deleteLocation: false,
       uploadPublicationFile: false,
+      uploadAccessibilityReportFile: false,
+      deleteAccessibilityReportFile: false,
     },
     uploadProgress: null as number | null,
   };
@@ -146,6 +150,13 @@ vi.mock('@/src/entities/publication', async () => {
       loading: mocks.loading.uploadPublicationFile,
       progress: mocks.uploadProgress,
     }),
+    useAccessibilityReportFile: () => ({
+      uploadAccessibilityReportFile: mocks.uploadAccessibilityReportFile,
+      deleteAccessibilityReportFile: mocks.deleteAccessibilityReportFile,
+      uploadLoading: mocks.loading.uploadAccessibilityReportFile,
+      deleteLoading: mocks.loading.deleteAccessibilityReportFile,
+      progress: null,
+    }),
   };
 });
 
@@ -213,7 +224,7 @@ const dropFile = (file: File) => {
 
 const expectFileInteractionLocked = () => {
   expect(getFileInput()).toBeDisabled();
-  expect(screen.getByRole('button', { name: /fileUpload.browse/i })).toBeDisabled();
+  expect(within(screen.getByTestId('hosted-file-field')).getByRole('button', { name: /fileUpload.browse/i })).toBeDisabled();
 
   fireEvent.change(getFileInput(), { target: { files: [validFile] } });
 
@@ -227,7 +238,7 @@ const expectFileInteractionLocked = () => {
 const expectNoUploadPresentation = () => {
   expect(screen.queryByRole('status')).toBeNull();
   expect(screen.queryByText('fileUpload.uploading')).toBeNull();
-  expect(screen.getByText('fileUpload.instructions')).toBeDefined();
+  expect(within(screen.getByTestId('hosted-file-field')).getByText('fileUpload.instructions')).toBeDefined();
 };
 
 describe('EditPublication file upload locking during deletions', () => {
@@ -246,6 +257,8 @@ describe('EditPublication file upload locking during deletions', () => {
       updateLocation: false,
       deleteLocation: false,
       uploadPublicationFile: false,
+      uploadAccessibilityReportFile: false,
+      deleteAccessibilityReportFile: false,
     };
     mocks.uploadProgress = null;
     mocks.createPrice.mockReset().mockResolvedValue({ id: 'price-3' });

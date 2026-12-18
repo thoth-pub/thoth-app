@@ -56,6 +56,28 @@ export const INIT_ADDITIONAL_RESOURCE_FILE_UPLOAD = graphql(`
   }
 `);
 
+export const INIT_ACCESSIBILITY_REPORT_FILE_UPLOAD = graphql(`
+  mutation InitAccessibilityReportFileUpload($data: NewAccessibilityReportFileUpload!) {
+    initAccessibilityReportFileUpload(data: $data) {
+      fileUploadId
+      uploadUrl
+      uploadHeaders {
+        name
+        value
+      }
+      expiresAt
+    }
+  }
+`);
+
+export const DELETE_ACCESSIBILITY_REPORT_FILE = graphql(`
+  mutation DeleteAccessibilityReportFile($publicationId: Uuid!) {
+    deleteAccessibilityReportFile(publicationId: $publicationId) {
+      fileId
+    }
+  }
+`);
+
 export const COMPLETE_FILE_UPLOAD = graphql(`
   mutation CompleteFileUpload($data: CompleteFileUpload!) {
     completeFileUpload(data: $data) {

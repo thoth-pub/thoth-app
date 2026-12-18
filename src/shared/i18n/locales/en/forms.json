@@ -406,6 +406,10 @@
   "cloudfrontDistId": {
     "label": "CloudFront Distribution ID"
   },
+  "accessibilityReportFile": {
+    "label": "Accessibility report file",
+    "remove": "Remove report file"
+  },
   "publicationFile": {
     "label": "Publication file",
     "pending": "This file will be uploaded when the publication is saved"

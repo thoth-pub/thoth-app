@@ -84,6 +84,13 @@ vi.mock('@/src/entities/publication', () => ({
   usePublicationsStateMachine: () => ({ activeEntity: mocks.publication, finishEditing: vi.fn() }),
   useUpdatePublication: () => ({ updatePublication: vi.fn().mockResolvedValue({}), loading: false }),
   useUploadPublicationFile: () => ({ uploadPublicationFile: vi.fn(), loading: false, progress: 0 }),
+  useAccessibilityReportFile: () => ({
+    uploadAccessibilityReportFile: vi.fn(),
+    deleteAccessibilityReportFile: vi.fn(),
+    uploadLoading: false,
+    deleteLoading: false,
+    progress: null,
+  }),
 }));
 
 vi.mock('@/src/entities/work', () => ({

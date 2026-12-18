@@ -42,6 +42,7 @@ describe('PublicationService', () => {
     accessibilityException: null,
     accessibilityStandard: null,
     fileUrl: null,
+    accessibilityReportFileUrl: null,
     ...overrides,
   });
 
@@ -113,6 +114,7 @@ describe('PublicationService', () => {
       accessibilityException: dto.accessibilityException ?? null,
       accessibilityStandard: dto.accessibilityStandard ?? null,
       fileUrl: null,
+      accessibilityReportFileUrl: null,
     }));
 
     service = new PublicationService({

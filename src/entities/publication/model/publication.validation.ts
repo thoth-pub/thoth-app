@@ -55,6 +55,7 @@ const {
   PUBLICATION_ACCESSIBILITY_STANDARD,
   PUBLICATION_ACCESSIBILITY_EXCEPTION,
   PUBLICATION_ACCESSIBILITY_REPORT_URL,
+  PUBLICATION_ACCESSIBILITY_REPORT_FILE,
   PUBLICATION_FILE,
 } = FORM_FIELDS;
 
@@ -153,6 +154,29 @@ export const getPublicationFileValidationSchema = (publicationType: string) =>
       ERRORS.MAX_FILE_SIZE_EXCEEDED,
       ERRORS.MIN_FILE_SIZE_NOT_MET,
       getSupportedPublicationFileExtensions(publicationType),
+    ),
+  });
+
+// The hosted accessibility report must be an HTML or PDF file: the extension is
+// always checked, and a MIME type the browser does report must be one of the
+// two supported types, so the type declared to the API matches the file.
+export const getAccessibilityReportFileValidationSchema = () =>
+  z.object({
+    [PUBLICATION_ACCESSIBILITY_REPORT_FILE.name]: getFileValidation(
+      1,
+      appConfig.maxAccessibilityReportFileSize,
+      appConfig.supportedAccessibilityReportFileTypes,
+      ERRORS.FILE_FORMAT_INVALID,
+      ERRORS.MAX_FILE_SIZE_EXCEEDED,
+      ERRORS.MIN_FILE_SIZE_NOT_MET,
+      appConfig.supportedAccessibilityReportFileExtensions,
+    ).refine(
+      (files) =>
+        !!files?.[0] &&
+        appConfig.supportedAccessibilityReportFileExtensions.some((extension) =>
+          files[0].name.toLowerCase().endsWith(extension),
+        ),
+      ERRORS.FILE_FORMAT_INVALID,
     ),
   });
 

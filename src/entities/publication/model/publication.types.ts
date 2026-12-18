@@ -27,6 +27,7 @@ export type PublicationDto = Pick<
   | 'accessibilityReportUrl'
   | 'accessibilityStandard'
   | 'file'
+  | 'accessibilityReportFile'
 > & {
   widthMm?: number | null;
   widthIn?: number | null;
@@ -71,6 +72,7 @@ export type PublicationEntity = {
   accessibilityException: AccessibilityExceptionType | null;
   accessibilityStandard: AccessibilityStandardType | null;
   fileUrl: string | null;
+  accessibilityReportFileUrl: string | null;
 };
 
 export type PublicationTypeForm = z.infer<typeof publicationTypeValidationSchema>;
