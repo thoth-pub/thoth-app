@@ -44,9 +44,9 @@ describe('EditAccessibilityReportFile', () => {
   afterEach(cleanup);
 
   it.each([
-    ['report.html', 'text/html'],
-    ['report.htm', ''],
-    ['report.pdf', 'application/pdf'],
+    ['report.html', 'text/html', 100],
+    ['report.htm', '', 100],
+    ['report.pdf', 'application/pdf', 100],
     ['tiny.html', 'text/html', 1],
   ])('accepts %s', (name, type, size) => {
     const { input, onSubmit } = renderControl();

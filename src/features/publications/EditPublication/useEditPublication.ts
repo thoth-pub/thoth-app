@@ -64,7 +64,7 @@ export const useEditPublication = (props: BaseEditSectionProps) => {
   useEffect(() => {
     if (!activePublication || publication) return;
 
-    // eslint-disable-next-line @eslint-react/hooks-extra/no-direct-set-state-in-use-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/hooks-extra/no-direct-set-state-in-use-effect
     setPublication(activePublication);
   }, [activePublication, publication]);
 
@@ -75,7 +75,7 @@ export const useEditPublication = (props: BaseEditSectionProps) => {
 
     if (!freshPublication) return;
 
-    // eslint-disable-next-line @eslint-react/hooks-extra/no-direct-set-state-in-use-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/hooks-extra/no-direct-set-state-in-use-effect
     setPublication(freshPublication);
   }, [work, publication?.id]);
 
