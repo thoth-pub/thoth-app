@@ -22,6 +22,8 @@ export type HostedFileFieldProps = {
   pendingFileName?: string;
   pendingMessage?: React.ReactNode;
   progress?: number | null;
+  // Distinguishes several hosted-file fields on one form.
+  testId?: string;
   onDisabledAction?: () => void;
   onFileSelect: (file: File) => void | Promise<void>;
 };
@@ -36,6 +38,7 @@ const HostedFileField = ({
   pendingFileName = '',
   pendingMessage,
   progress,
+  testId = 'hosted-file-field',
   onDisabledAction,
   onFileSelect,
 }: HostedFileFieldProps) => {
@@ -45,7 +48,7 @@ const HostedFileField = ({
   const actionKey = hasHostedFile || hasPendingFile ? 'fileUpload.replace' : 'fileUpload.browse';
 
   return (
-    <section className="flex flex-col gap-2" data-testid="hosted-file-field">
+    <section className="flex flex-col gap-2" data-testid={testId}>
       <Typography component="h4" className="font-semibold text-(--color-typography)">
         {label}
       </Typography>

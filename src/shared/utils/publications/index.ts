@@ -30,6 +30,7 @@ export const getDefaultPublication = (data?: Partial<PublicationEntity>): Public
     prices: [],
     locations: [],
     fileUrl: null,
+    accessibilityReportFileUrl: null,
     ...data,
   };
 };

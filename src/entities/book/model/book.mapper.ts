@@ -147,6 +147,7 @@ export class BookDtoMapper implements BaseMapper<BookEntity, BookDto> {
           accessibilityReportUrl,
           accessibilityStandard,
           file,
+          accessibilityReportFile,
         }) => ({
           id: publicationId,
           isbn: isbn ?? '',
@@ -180,6 +181,7 @@ export class BookDtoMapper implements BaseMapper<BookEntity, BookDto> {
             locationPlatform,
           })),
           fileUrl: file?.cdnUrl ?? null,
+          accessibilityReportFileUrl: accessibilityReportFile?.cdnUrl ?? null,
         }),
       ),
       issues: issues.map(({ issueId, issueOrdinal, series }) => ({

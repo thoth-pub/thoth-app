@@ -112,6 +112,7 @@
   "additionalResourceUploadFileDisabled": "Title and uploadable resource type are required to upload a file",
   "fileUploadProgress": "Uploading file... {{progress}}%",
   "uploadFileFailed": "Failed to upload file",
+  "accessibilityReportDeleteFailed": "Failed to remove the accessibility report file",
   "publicationUploadFileDisabled": "DOI and landing page are required to upload a file",
   "doiIsRequired": "DOI is required",
   "coverImageMustBeJpeg": "Cover images must be JPEG files with a .jpg or .jpeg extension.",

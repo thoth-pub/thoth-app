@@ -406,6 +406,10 @@
   "cloudfrontDistId": {
     "label": "ID de distribuição do CloudFront"
   },
+  "accessibilityReportFile": {
+    "label": "Arquivo do relatório de acessibilidade",
+    "remove": "Remover arquivo do relatório"
+  },
   "publicationFile": {
     "label": "Arquivo da publicação",
     "pending": "Este arquivo será enviado quando a publicação for salva"

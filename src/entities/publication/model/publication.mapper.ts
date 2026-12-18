@@ -36,6 +36,7 @@ export class PublicationDtoMapper implements BaseMapper<PublicationEntity, Publi
       accessibilityException,
       accessibilityStandard,
       file,
+      accessibilityReportFile,
     } = dto;
 
     return {
@@ -71,6 +72,7 @@ export class PublicationDtoMapper implements BaseMapper<PublicationEntity, Publi
         locationPlatform,
       })),
       fileUrl: file?.cdnUrl ?? null,
+      accessibilityReportFileUrl: accessibilityReportFile?.cdnUrl ?? null,
     };
   }
 

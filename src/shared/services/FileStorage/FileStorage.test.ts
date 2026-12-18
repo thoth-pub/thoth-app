@@ -161,4 +161,41 @@ describe('FileStorage generic uploads keep original metadata', () => {
       }),
     });
   });
+
+  describe('accessibility report', () => {
+    it('declares the MIME type from the extension, not from the browser-reported type', async () => {
+      mutation.mockResolvedValue({ initAccessibilityReportFileUpload: uploadResponse });
+      const file = makeFile('report.HTM', '');
+
+      await storage.uploadAccessibilityReportFile('pub-1', file);
+
+      expect(mutation).toHaveBeenCalledWith(expect.anything(), {
+        data: expect.objectContaining({
+          publicationId: 'pub-1',
+          declaredExtension: 'htm',
+          declaredMimeType: 'text/html',
+        }),
+      });
+    });
+
+    it('declares application/pdf for a PDF report and returns the CDN URL', async () => {
+      mutation.mockResolvedValue({ initAccessibilityReportFileUpload: uploadResponse });
+      const file = makeFile('report.pdf', 'application/pdf');
+
+      const url = await storage.uploadAccessibilityReportFile('pub-1', file);
+
+      expect(mutation).toHaveBeenCalledWith(expect.anything(), {
+        data: expect.objectContaining({ declaredExtension: 'pdf', declaredMimeType: 'application/pdf' }),
+      });
+      expect(url).toBe('https://cdn.example.org/file');
+    });
+
+    it('removes the hosted report by publication id', async () => {
+      mutation.mockResolvedValue({ deleteAccessibilityReportFile: { fileId: 'f-1' } });
+
+      await storage.deleteAccessibilityReportFile('pub-1');
+
+      expect(mutation).toHaveBeenCalledWith(expect.anything(), { publicationId: 'pub-1' });
+    });
+  });
 });

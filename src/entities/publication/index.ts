@@ -1,4 +1,5 @@
 // API
+export { default as useAccessibilityReportFile } from './api/hooks/useAccessibilityReportFile';
 export { default as useCreatePublication } from './api/hooks/useCreatePublication';
 export { default as useDeletePublication } from './api/hooks/useDeletePublication';
 export { default as useUpdatePublication } from './api/hooks/useUpdatePublication';
