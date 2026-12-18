@@ -15,6 +15,7 @@ import type {
   PublicationType,
 } from '../../model/publication.types';
 import { EditAccessibility } from './components/EditAccessibility';
+import EditAccessibilityReportFile from './components/EditAccessibilityReportFile';
 import { EditDimensions } from './components/EditDimensions';
 import EditFile from './components/EditFile';
 import EditIsbn from './components/EditIsbn';
@@ -41,6 +42,12 @@ type EditPublicationProps = {
   accessibilityStandards: AccessibilityStandardType[];
   accessibilityException: AccessibilityExceptionType | null;
   accessibilityReportUrl: string;
+  // Hosted accessibility report: the control shows only when an upload handler is given
+  // (the publication must already exist).
+  accessibilityReportFileUrl?: string | null;
+  accessibilityReportFileLoading?: boolean;
+  accessibilityReportFileDeleting?: boolean;
+  accessibilityReportFileProgress?: number | null;
   isDimensionFormHidden: boolean;
   isUploadFileFormDisabled: boolean;
   uploadProgress?: number | null;
@@ -53,6 +60,8 @@ type EditPublicationProps = {
   onUpdateAccessibility?: (data: PublicationAccessibilityForm) => void | Promise<void>;
   onDeleteAccessibility?: () => void | Promise<void>;
   onUpdateFile?: (file: File) => void | Promise<void>;
+  onUpdateAccessibilityReportFile?: (file: File) => void | Promise<void>;
+  onDeleteAccessibilityReportFile?: () => void | Promise<void>;
 };
 
 const emptyAccessibilityStandards: EditPublicationProps['accessibilityStandards'] = [];
@@ -77,6 +86,10 @@ const EditPublication = (props: EditPublicationProps) => {
     accessibilityStandards = emptyAccessibilityStandards,
     accessibilityException,
     accessibilityReportUrl,
+    accessibilityReportFileUrl,
+    accessibilityReportFileLoading = false,
+    accessibilityReportFileDeleting = false,
+    accessibilityReportFileProgress,
     fileUrl,
     isUploadFileFormDisabled,
     children,
@@ -88,6 +101,8 @@ const EditPublication = (props: EditPublicationProps) => {
     onUpdateAccessibility,
     onDeleteAccessibility,
     onUpdateFile,
+    onUpdateAccessibilityReportFile,
+    onDeleteAccessibilityReportFile,
     uploadProgress,
   } = props;
 
@@ -139,6 +154,18 @@ const EditPublication = (props: EditPublicationProps) => {
           onSubmit={onUpdateAccessibility}
           onDelete={onDeleteAccessibility}
         />
+        {onUpdateAccessibilityReportFile && (
+          <EditAccessibilityReportFile
+            busy={fileUploadBusy}
+            disabled={isUploadFileFormDisabled}
+            loading={accessibilityReportFileLoading}
+            deleting={accessibilityReportFileDeleting}
+            fileUrl={accessibilityReportFileUrl}
+            progress={accessibilityReportFileProgress}
+            onSubmit={onUpdateAccessibilityReportFile}
+            onRemove={onDeleteAccessibilityReportFile}
+          />
+        )}
       </Activity>
     </TableFormsWrapper>
   );

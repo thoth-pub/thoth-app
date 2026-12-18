@@ -112,6 +112,7 @@
   "additionalResourceUploadFileDisabled": "É necessário informar o título e um tipo de recurso compatível para enviar um arquivo",
   "fileUploadProgress": "Enviando arquivo... {{progress}}%",
   "uploadFileFailed": "Falha ao enviar o arquivo",
+  "accessibilityReportDeleteFailed": "Falha ao remover o arquivo do relatório de acessibilidade",
   "publicationUploadFileDisabled": "O DOI e a URL da página da obra são necessários para enviar um arquivo",
   "doiIsRequired": "O DOI é obrigatório",
   "coverImageMustBeJpeg": "As imagens de capa devem ser arquivos JPEG com extensão .jpg ou .jpeg.",

@@ -34,6 +34,11 @@ const EditPublication = (props: EditPublicationProps) => {
     updateAccessibility,
     deleteAccessibility,
     updateFile,
+    updateAccessibilityReportFile,
+    removeAccessibilityReportFile,
+    accessibilityReportFileUploading,
+    accessibilityReportFileDeleting,
+    accessibilityReportUploadProgress,
   } = useEditPublication({
     workId,
   });
@@ -63,6 +68,10 @@ const EditPublication = (props: EditPublicationProps) => {
       accessibilityStandards={accessibilityStandards}
       accessibilityException={activePublication.accessibilityException}
       accessibilityReportUrl={activePublication.accessibilityReportUrl}
+      accessibilityReportFileUrl={activePublication.accessibilityReportFileUrl}
+      accessibilityReportFileLoading={accessibilityReportFileUploading}
+      accessibilityReportFileDeleting={accessibilityReportFileDeleting}
+      accessibilityReportFileProgress={accessibilityReportUploadProgress}
       fileUrl={activePublication.fileUrl ?? ''}
       isUploadFileFormDisabled={isUploadFileFormDisabled}
       loading={loading}
@@ -80,6 +89,8 @@ const EditPublication = (props: EditPublicationProps) => {
       onUpdateAccessibility={updateAccessibility}
       onDeleteAccessibility={deleteAccessibility}
       onUpdateFile={updateFile}
+      onUpdateAccessibilityReportFile={updateAccessibilityReportFile}
+      onDeleteAccessibilityReportFile={removeAccessibilityReportFile}
     >
       {(isFullTextUrlHidden, publicationFileField) => (
         <>

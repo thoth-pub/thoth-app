@@ -9,6 +9,7 @@ import { useLocationStateMachine } from '@/src/entities/locations/store/location
 import { useCreatePrice, useDeletePrice, useUpdatePrice } from '@/src/entities/price';
 import type { PricesForm } from '@/src/entities/price/model/price.types';
 import {
+  useAccessibilityReportFile,
   usePublicationsStateMachine,
   useUpdatePublication,
   useUploadPublicationFile,
@@ -52,6 +53,13 @@ export const useEditPublication = (props: BaseEditSectionProps) => {
     loading: isUploadPublicationFileLoading,
     progress: uploadProgress,
   } = useUploadPublicationFile(workId);
+  const {
+    uploadAccessibilityReportFile,
+    deleteAccessibilityReportFile,
+    uploadLoading: isUploadAccessibilityReportLoading,
+    deleteLoading: isDeleteAccessibilityReportLoading,
+    progress: accessibilityReportUploadProgress,
+  } = useAccessibilityReportFile(workId);
 
   useEffect(() => {
     if (!activePublication || publication) return;
@@ -84,7 +92,9 @@ export const useEditPublication = (props: BaseEditSectionProps) => {
     isCreateLocationLoading ||
     isUpdateLocationLoading ||
     isDeleteLocationLoading ||
-    isUploadPublicationFileLoading;
+    isUploadPublicationFileLoading ||
+    isUploadAccessibilityReportLoading ||
+    isDeleteAccessibilityReportLoading;
 
   // These paths must await the mutation before staging local state: EditableContent
   // only keeps the editor open and skips previewing unsaved values when the promise it
@@ -413,6 +423,20 @@ export const useEditPublication = (props: BaseEditSectionProps) => {
     );
   };
 
+  // The API sets or clears accessibilityReportUrl together with the hosted report;
+  // the work refetch triggered by the hook brings the fresh publication back.
+  const updateAccessibilityReportFile = async (file: File) => {
+    if (!publication) return;
+
+    await uploadAccessibilityReportFile(publication.id, file);
+  };
+
+  const removeAccessibilityReportFile = async () => {
+    if (!publication) return;
+
+    await deleteAccessibilityReportFile(publication.id);
+  };
+
   return {
     activePublication: publication,
     priceFormVersion,
@@ -431,5 +455,10 @@ export const useEditPublication = (props: BaseEditSectionProps) => {
     updateAccessibility,
     deleteAccessibility,
     updateFile,
+    updateAccessibilityReportFile,
+    removeAccessibilityReportFile,
+    accessibilityReportFileUploading: isUploadAccessibilityReportLoading,
+    accessibilityReportFileDeleting: isDeleteAccessibilityReportLoading,
+    accessibilityReportUploadProgress,
   };
 };

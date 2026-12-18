@@ -912,6 +912,12 @@ export const FORM_FIELDS = {
     label: 'notes.label',
     name: 'notes',
   },
+  PUBLICATION_ACCESSIBILITY_REPORT_FILE: {
+    label: 'accessibilityReportFile.label',
+    name: 'accessibilityReportFile',
+    placeholder: 'accessibilityReportFile.label',
+    type: InputTypes.FILE,
+  },
   PUBLICATION_FILE: {
     label: 'publicationFile.label',
     name: 'publicationFile',

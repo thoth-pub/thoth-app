@@ -404,6 +404,10 @@
   "cloudfrontDistId": {
     "label": "CloudFront-Distributions-ID"
   },
+  "accessibilityReportFile": {
+    "label": "Barrierefreiheitsbericht (Datei)",
+    "remove": "Berichtsdatei entfernen"
+  },
   "publicationFile": {
     "label": "Publikationsdatei",
     "pending": "Diese Datei wird beim Speichern der Publikation hochgeladen"

@@ -273,6 +273,7 @@ export class WorkDtoMapper implements BaseMapper<WorkEntity, WorkDto> {
           accessibilityReportUrl,
           accessibilityStandard,
           file,
+          accessibilityReportFile,
         }) => ({
           id: publicationId,
           isbn: isbn ?? '',
@@ -294,6 +295,7 @@ export class WorkDtoMapper implements BaseMapper<WorkEntity, WorkDto> {
           accessibilityException: accessibilityException ?? null,
           accessibilityStandard: accessibilityStandard ?? null,
           fileUrl: file?.cdnUrl ?? null,
+          accessibilityReportFileUrl: accessibilityReportFile?.cdnUrl ?? null,
           prices: prices.map(({ unitPrice, priceId, currencyCode }) => ({
             id: priceId,
             currencyCode,

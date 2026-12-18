@@ -142,6 +142,7 @@ export const NOTIFICATIONS = {
   // File Upload
   FILE_UPLOAD_PROGRESS: 'fileUploadProgress',
   UPLOAD_FILE_FAILED: 'uploadFileFailed',
+  ACCESSIBILITY_REPORT_DELETE_FAILED: 'accessibilityReportDeleteFailed',
   PUBLICATION_UPLOAD_FILE_DISABLED: 'publicationUploadFileDisabled',
   DOI_IS_REQUIRED: 'doiIsRequired',
 } as const;

@@ -193,4 +193,16 @@ export class PublicationService extends BaseService<PublicationEntity, Publicati
 
     return url;
   }
+
+  async uploadAccessibilityReportFile(
+    publicationId: PublicationId,
+    file: File,
+    onProgress?: (progress: number) => void,
+  ): Promise<string> {
+    return this.fileStorage.uploadAccessibilityReportFile(publicationId, file, onProgress);
+  }
+
+  async deleteAccessibilityReportFile(publicationId: PublicationId): Promise<void> {
+    await this.fileStorage.deleteAccessibilityReportFile(publicationId);
+  }
 }

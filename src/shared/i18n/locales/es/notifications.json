@@ -112,6 +112,7 @@
   "additionalResourceUploadFileDisabled": "Se requieren el título y un tipo de recurso válido para subir un archivo",
   "fileUploadProgress": "Subiendo archivo... {{progress}}%",
   "uploadFileFailed": "Error al subir el archivo",
+  "accessibilityReportDeleteFailed": "No se pudo eliminar el archivo del informe de accesibilidad",
   "publicationUploadFileDisabled": "Se requieren el DOI y la página de destino para subir un archivo",
   "doiIsRequired": "El DOI es obligatorio",
   "coverImageMustBeJpeg": "Las imágenes de cubierta deben ser archivos JPEG con extensión .jpg o .jpeg.",

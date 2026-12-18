@@ -116,6 +116,9 @@ export const WORK_FRAGMENT = graphql(`
       accessibilityAdditionalStandard
       accessibilityException
       accessibilityReportUrl
+      accessibilityReportFile {
+        cdnUrl
+      }
       accessibilityStandard
       work {
         doi

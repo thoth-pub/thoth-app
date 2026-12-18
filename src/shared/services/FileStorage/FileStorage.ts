@@ -10,6 +10,8 @@ import { GraphqlService } from '../../api/graphqlService';
 import { HTTP_METHODS } from '../../constants';
 import {
   COMPLETE_FILE_UPLOAD,
+  DELETE_ACCESSIBILITY_REPORT_FILE,
+  INIT_ACCESSIBILITY_REPORT_FILE_UPLOAD,
   INIT_ADDITIONAL_RESOURCE_FILE_UPLOAD,
   INIT_FRONT_COVER_UPLOAD,
   INIT_PUBLICATION_FILE_UPLOAD,
@@ -264,5 +266,58 @@ export class FileStorage {
     const url = await this.completeFileUpload(initResponse.fileUploadId);
 
     return url;
+  }
+
+  async initAccessibilityReportUpload({
+    publicationId,
+    declaredExtension,
+    declaredMimeType,
+    declaredSha256,
+  }: {
+    publicationId: PublicationId;
+    declaredExtension: string;
+    declaredMimeType: string;
+    declaredSha256: string;
+  }): Promise<FileUploadResponse> {
+    const response = await this.graphqlService.mutation(INIT_ACCESSIBILITY_REPORT_FILE_UPLOAD, {
+      data: {
+        declaredExtension,
+        declaredMimeType,
+        declaredSha256,
+        publicationId,
+      },
+    });
+
+    return response.initAccessibilityReportFileUpload;
+  }
+
+  async uploadAccessibilityReportFile(
+    publicationId: PublicationId,
+    file: File,
+    onProgress?: (progress: number) => void,
+  ): Promise<string> {
+    // The API accepts only HTML or PDF reports. The browser may report an empty
+    // or generic MIME type, so the MIME type is derived from the extension
+    // (validated before upload) instead of being taken from the file.
+    const { hash, fileExtension } = await this.generateFileMetadata(file);
+    const declaredExtension = fileExtension.toLowerCase();
+    const declaredMimeType = declaredExtension === 'pdf' ? 'application/pdf' : 'text/html';
+
+    const initResponse = await this.initAccessibilityReportUpload({
+      publicationId,
+      declaredExtension,
+      declaredMimeType,
+      declaredSha256: hash,
+    });
+
+    await this.uploadFile(initResponse.uploadUrl, initResponse.uploadHeaders, file, onProgress);
+
+    // Completing the upload hosts the report on the publisher's CDN and the
+    // API sets the publication's accessibilityReportUrl to its address.
+    return this.completeFileUpload(initResponse.fileUploadId);
+  }
+
+  async deleteAccessibilityReportFile(publicationId: PublicationId): Promise<void> {
+    await this.graphqlService.mutation(DELETE_ACCESSIBILITY_REPORT_FILE, { publicationId });
   }
 }

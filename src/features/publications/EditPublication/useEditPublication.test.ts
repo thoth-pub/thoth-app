@@ -57,6 +57,8 @@ const mocks = vi.hoisted(() => {
     deletePrice: vi.fn().mockResolvedValue({}),
     updatePublication: vi.fn().mockResolvedValue({}),
     uploadPublicationFile: vi.fn().mockResolvedValue('https://cdn.example.org/new.pdf'),
+    uploadAccessibilityReportFile: vi.fn().mockResolvedValue('https://cdn.example.org/report.pdf'),
+    deleteAccessibilityReportFile: vi.fn().mockResolvedValue(undefined),
     activeLocation: null as LocationEntity | null,
     reconcileActiveLocation: vi.fn(),
     // The imprint's default currency; undefined while identity has not settled.
@@ -72,6 +74,8 @@ const mocks = vi.hoisted(() => {
       updateLocation: false,
       deleteLocation: false,
       uploadPublicationFile: false,
+      uploadAccessibilityReportFile: false,
+      deleteAccessibilityReportFile: false,
     },
   };
 });
@@ -103,6 +107,13 @@ vi.mock('@/src/entities/publication', () => ({
     loading: mocks.loading.uploadPublicationFile,
     progress: 0,
   }),
+  useAccessibilityReportFile: () => ({
+    uploadAccessibilityReportFile: mocks.uploadAccessibilityReportFile,
+    deleteAccessibilityReportFile: mocks.deleteAccessibilityReportFile,
+    uploadLoading: mocks.loading.uploadAccessibilityReportFile,
+    deleteLoading: mocks.loading.deleteAccessibilityReportFile,
+    progress: null,
+  }),
 }));
 
 vi.mock('@/src/entities/work', () => ({
@@ -124,6 +135,8 @@ const idleLoading = () => ({
   updateLocation: false,
   deleteLocation: false,
   uploadPublicationFile: false,
+  uploadAccessibilityReportFile: false,
+  deleteAccessibilityReportFile: false,
 });
 
 // A promise the test resolves by hand, so a mutation can be held pending without timers.
@@ -503,6 +516,41 @@ describe('useEditPublication field updates', () => {
     expect(mocks.uploadPublicationFile).toHaveBeenCalledWith(mocks.publication.id, file);
     expect(result.current.activePublication?.fileUrl).toBe('https://cdn.example.org/new.pdf');
   });
+});
+
+describe('useEditPublication accessibility report file', () => {
+  it('uploads the report for the active publication', async () => {
+    const { result } = renderEditPublication();
+    const file = new File([new Uint8Array(10)], 'report.html', { type: 'text/html' });
+
+    await act(async () => {
+      await result.current.updateAccessibilityReportFile(file);
+    });
+
+    expect(mocks.uploadAccessibilityReportFile).toHaveBeenCalledWith(mocks.publication.id, file);
+  });
+
+  it('removes the hosted report of the active publication', async () => {
+    const { result } = renderEditPublication();
+
+    await act(async () => {
+      await result.current.removeAccessibilityReportFile();
+    });
+
+    expect(mocks.deleteAccessibilityReportFile).toHaveBeenCalledWith(mocks.publication.id);
+  });
+
+  it.each(['uploadAccessibilityReportFile', 'deleteAccessibilityReportFile'] as const)(
+    'locks the other publication mutations while %s is pending',
+    (flag) => {
+      mocks.loading[flag] = true;
+
+      const { result } = renderEditPublication();
+
+      expect(result.current.loading).toBe(true);
+      mocks.loading[flag] = false;
+    },
+  );
 });
 
 /*
